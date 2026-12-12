@@ -6,9 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
@@ -31,16 +29,21 @@ jobs:
       - run: npx expo export --platform web --output-dir dist
         env:
           GITHUB_PAGES: "true"
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/checkout@v4
         with:
-          path: mobile/dist
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          ref: gh-pages
+          path: gh-pages
+      - name: Publish web app
+        run: |
+          rsync -a --delete --exclude=.git mobile/dist/ gh-pages/
+          touch gh-pages/.nojekyll
+          cd gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "No web changes to publish."
+            exit 0
+          fi
+          git commit -m "Deploy RENDIX web app"
+          git push origin gh-pages
