@@ -25,6 +25,7 @@ import {
 
 type EntryType = 'income' | 'expense';
 type Tab = 'home' | 'entries' | 'reports' | 'settings';
+type EntryFilter = 'today' | 'week' | 'month' | 'all';
 
 type Entry = {
   id: string;
@@ -58,9 +59,39 @@ const YELLOW = '#F5C400';
 const INCOME_SOURCES = ['Uber', '99', 'inDrive', 'Particular', 'Vai de Boa', 'Gorjetas'];
 const EXPENSE_SOURCES = ['Combustível', 'Alimentação', 'Pedágio', 'Estacionamento', 'Manutenção', 'Outros'];
 const FUEL_TYPES = ['Flex', 'Gasolina', 'Etanol', 'Diesel', 'GNV', 'Elétrico'];
+const VEHICLE_TYPES = ['Carro', 'Moto', 'Van', 'Outro'];
+
+const showAlert = (title: string, message: string) => {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+};
+
+const confirmAction = (title: string, message: string, actionLabel: string, onConfirm: () => void) => {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`)) onConfirm();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: 'Cancelar', style: 'cancel' },
+    { text: actionLabel, style: 'destructive', onPress: onConfirm },
+  ]);
+};
 
 const currency = (amount: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(amount);
+
+const parseLocalizedNumber = (input: string) => {
+  const value = input.trim().replace(/\s/g, '');
+  const normalized = value.includes(',')
+    ? value.replace(/\./g, '').replace(',', '.')
+    : /^\d{1,3}(\.\d{3})+$/.test(value)
+      ? value.replace(/\./g, '')
+      : value;
+  return Number(normalized);
+};
 
 const getWeekStart = (date: Date) => {
   const start = new Date(date);
@@ -190,6 +221,8 @@ export default function App() {
   const [workLogs, setWorkLogs] = useState<WorkLog[]>([]);
   const [profileName, setProfileName] = useState('');
   const [vehicle, setVehicle] = useState('');
+  const [vehicleYear, setVehicleYear] = useState('');
+  const [vehicleType, setVehicleType] = useState('');
   const [fuelType, setFuelType] = useState('');
   const [profilePhoto, setProfilePhoto] = useState('');
   const [incomeSources, setIncomeSources] = useState(INCOME_SOURCES);
@@ -202,6 +235,7 @@ export default function App() {
   const [goal, setGoal] = useState(300);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
+  const [entryFilter, setEntryFilter] = useState<EntryFilter>('today');
   const [modalVisible, setModalVisible] = useState(false);
   const [entryType, setEntryType] = useState<EntryType>('income');
   const [amount, setAmount] = useState('');
@@ -212,6 +246,7 @@ export default function App() {
   const [goalInput, setGoalInput] = useState('300');
   const [workHoursInput, setWorkHoursInput] = useState('');
   const [kilometersInput, setKilometersInput] = useState('');
+  const [editingWorkLogId, setEditingWorkLogId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [screenTransition] = useState(() => new Animated.Value(0));
 
@@ -245,9 +280,11 @@ export default function App() {
                 && (value.type === 'income' || value.type === 'expense')
                 && typeof value.amount === 'number'
                 && Number.isFinite(value.amount)
+                && value.amount > 0
                 && typeof value.source === 'string'
                 && typeof value.note === 'string'
-                && typeof value.createdAt === 'string';
+                && typeof value.createdAt === 'string'
+                && Number.isFinite(Date.parse(value.createdAt));
             });
             setEntries(validEntries);
           }
@@ -267,8 +304,13 @@ export default function App() {
               const value = item as Record<string, unknown>;
               return typeof value.id === 'string'
                 && typeof value.date === 'string'
+                && Number.isFinite(Date.parse(value.date))
                 && typeof value.hours === 'number'
-                && typeof value.kilometers === 'number';
+                && Number.isFinite(value.hours)
+                && value.hours >= 0
+                && typeof value.kilometers === 'number'
+                && Number.isFinite(value.kilometers)
+                && value.kilometers >= 0;
             });
             setWorkLogs(validLogs);
           }
@@ -279,6 +321,8 @@ export default function App() {
             const profile = parsed as Record<string, unknown>;
             if (typeof profile.name === 'string') setProfileName(profile.name);
             if (typeof profile.vehicle === 'string') setVehicle(profile.vehicle);
+            if (typeof profile.vehicleYear === 'string') setVehicleYear(profile.vehicleYear);
+            if (typeof profile.vehicleType === 'string') setVehicleType(profile.vehicleType);
             if (typeof profile.fuelType === 'string') setFuelType(profile.fuelType);
             if (typeof profile.photo === 'string') setProfilePhoto(profile.photo);
           }
@@ -292,7 +336,7 @@ export default function App() {
           if (Array.isArray(parsed) && parsed.length > 0 && parsed.every((item) => typeof item === 'string')) setExpenseSources(parsed);
         }
       } catch {
-        Alert.alert('Não foi possível carregar os dados', 'Tente fechar e abrir o aplicativo novamente.');
+        showAlert('Não foi possível carregar os dados', 'Tente fechar e abrir o aplicativo novamente.');
       } finally {
         setReady(true);
       }
@@ -303,6 +347,27 @@ export default function App() {
   const now = new Date();
   const todayKey = now.toDateString();
   const todayEntries = entries.filter((entry) => new Date(entry.createdAt).toDateString() === todayKey);
+  const entryFilterLabels: Record<EntryFilter, string> = {
+    today: 'Hoje',
+    week: 'Esta semana',
+    month: 'Este mês',
+    all: 'Todos',
+  };
+  const filteredEntries = entries
+    .filter((entry) => {
+      const date = new Date(entry.createdAt);
+      if (entryFilter === 'today') return date.toDateString() === todayKey;
+      if (entryFilter === 'week') return date >= getWeekStart(now) && date <= now;
+      if (entryFilter === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      return true;
+    })
+    .sort((first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime());
+  const filteredIncome = filteredEntries
+    .filter((entry) => entry.type === 'income')
+    .reduce((sum, entry) => sum + entry.amount, 0);
+  const filteredExpenses = filteredEntries
+    .filter((entry) => entry.type === 'expense')
+    .reduce((sum, entry) => sum + entry.amount, 0);
   const incomeToday = todayEntries.filter((entry) => entry.type === 'income').reduce((sum, entry) => sum + entry.amount, 0);
   const expensesToday = todayEntries.filter((entry) => entry.type === 'expense').reduce((sum, entry) => sum + entry.amount, 0);
   const totals = { income: incomeToday, expenses: expensesToday, profit: incomeToday - expensesToday };
@@ -332,9 +397,9 @@ export default function App() {
   };
 
   const saveEntry = async () => {
-    const normalizedAmount = Number(amount.replace(',', '.'));
+    const normalizedAmount = parseLocalizedNumber(amount);
     if (!Number.isFinite(normalizedAmount) || normalizedAmount <= 0) {
-      Alert.alert('Valor inválido', 'Informe um valor maior que zero.');
+      showAlert('Valor inválido', 'Informe um valor maior que zero.');
       return;
     }
     let updated: Entry[];
@@ -360,31 +425,39 @@ export default function App() {
       setModalVisible(false);
       setEditingEntryId(null);
     } catch {
-      Alert.alert('Não foi possível salvar', 'Confira o espaço disponível no aparelho e tente novamente.');
+      showAlert('Não foi possível salvar', 'Confira o espaço disponível no aparelho e tente novamente.');
     } finally {
       setSaving(false);
     }
   };
 
   const saveGoal = async () => {
-    const parsedGoal = Number(goalInput.replace(',', '.'));
+    const parsedGoal = parseLocalizedNumber(goalInput);
     if (!Number.isFinite(parsedGoal) || parsedGoal <= 0) {
-      Alert.alert('Meta inválida', 'Informe uma meta maior que zero.');
+      showAlert('Meta inválida', 'Informe uma meta maior que zero.');
       return;
     }
     try {
       await AsyncStorage.setItem(GOAL_KEY, String(parsedGoal));
       setGoal(parsedGoal);
-      Alert.alert('Meta atualizada', 'Sua meta diária foi salva.');
+      showAlert('Meta atualizada', 'Sua meta diária foi salva.');
     } catch {
-      Alert.alert('Não foi possível salvar', 'Tente novamente.');
+      showAlert('Não foi possível salvar', 'Tente novamente.');
     }
   };
 
   const saveProfile = async () => {
+    const normalizedYear = vehicleYear.trim();
+    const yearValue = normalizedYear ? Number(normalizedYear) : undefined;
+    if (normalizedYear && (!/^\d{4}$/.test(normalizedYear) || !yearValue || yearValue < 1950 || yearValue > now.getFullYear() + 1)) {
+      showAlert('Ano inválido', `Informe um ano entre 1950 e ${now.getFullYear() + 1}.`);
+      return;
+    }
     const profile = {
       name: profileName.trim(),
       vehicle: vehicle.trim(),
+      vehicleYear: normalizedYear,
+      vehicleType,
       fuelType,
       photo: profilePhoto,
     };
@@ -392,16 +465,16 @@ export default function App() {
       await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
       setProfileName(profile.name);
       setVehicle(profile.vehicle);
-      Alert.alert('Perfil atualizado', 'Suas informações foram salvas neste aparelho.');
+      showAlert('Perfil atualizado', 'Suas informações foram salvas neste aparelho.');
     } catch {
-      Alert.alert('Não foi possível salvar', 'Tente novamente.');
+      showAlert('Não foi possível salvar', 'Tente novamente.');
     }
   };
 
   const pickProfilePhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permissão necessária', 'Autorize o acesso às fotos para escolher sua imagem de perfil.');
+      showAlert('Permissão necessária', 'Autorize o acesso às fotos para escolher sua imagem de perfil.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -419,7 +492,7 @@ export default function App() {
     if (!name) return;
     const current = type === 'income' ? incomeSources : expenseSources;
     if (current.some((item) => item.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) {
-      Alert.alert('Categoria existente', 'Essa categoria já está na sua lista.');
+      showAlert('Categoria existente', 'Essa categoria já está na sua lista.');
       return;
     }
     const updated = [...current, name];
@@ -433,32 +506,25 @@ export default function App() {
         setExpenseSourceInput('');
       }
     } catch {
-      Alert.alert('Não foi possível adicionar', 'Tente novamente.');
+      showAlert('Não foi possível adicionar', 'Tente novamente.');
     }
   };
 
   const removeSource = (type: EntryType, name: string) => {
     const current = type === 'income' ? incomeSources : expenseSources;
     if (current.length <= 1) {
-      Alert.alert('Categoria necessária', 'Mantenha pelo menos uma categoria disponível.');
+      showAlert('Categoria necessária', 'Mantenha pelo menos uma categoria disponível.');
       return;
     }
-    Alert.alert('Remover categoria?', `“${name}” deixará de aparecer nos novos lançamentos.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Remover',
-        style: 'destructive',
-        onPress: () => {
-          const updated = current.filter((item) => item !== name);
-          void AsyncStorage.setItem(type === 'income' ? INCOME_SOURCES_KEY : EXPENSE_SOURCES_KEY, JSON.stringify(updated))
-            .then(() => {
-              if (type === 'income') setIncomeSources(updated);
-              else setExpenseSources(updated);
-            })
-            .catch(() => Alert.alert('Não foi possível remover', 'Tente novamente.'));
-        },
-      },
-    ]);
+    confirmAction('Remover categoria?', `“${name}” deixará de aparecer nos novos lançamentos.`, 'Remover', () => {
+      const updated = current.filter((item) => item !== name);
+      void AsyncStorage.setItem(type === 'income' ? INCOME_SOURCES_KEY : EXPENSE_SOURCES_KEY, JSON.stringify(updated))
+        .then(() => {
+          if (type === 'income') setIncomeSources(updated);
+          else setExpenseSources(updated);
+        })
+        .catch(() => showAlert('Não foi possível remover', 'Tente novamente.'));
+    });
   };
 
   const startSourceEdit = (type: EntryType, name: string) => {
@@ -477,7 +543,7 @@ export default function App() {
     if (!name) return;
     const current = type === 'income' ? incomeSources : expenseSources;
     if (current.some((item) => item !== oldName && item.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) {
-      Alert.alert('Categoria existente', 'Escolha um nome diferente.');
+      showAlert('Categoria existente', 'Escolha um nome diferente.');
       return;
     }
     const updated = current.map((item) => item === oldName ? name : item);
@@ -496,28 +562,31 @@ export default function App() {
       setEditingExpenseSource('');
       setSourceEditInput('');
     } catch {
-      Alert.alert('Não foi possível alterar', 'Tente novamente.');
+      showAlert('Não foi possível alterar', 'Tente novamente.');
     }
   };
 
   const saveWorkLog = async () => {
-    const existingIndex = workLogs.findIndex((log) => new Date(log.date).toDateString() === todayKey);
+    const existingIndex = editingWorkLogId
+      ? workLogs.findIndex((log) => log.id === editingWorkLogId)
+      : -1;
     const currentLog = existingIndex >= 0 ? workLogs[existingIndex] : undefined;
     const parsedHours = workHoursInput.trim()
-      ? Number(workHoursInput.replace(',', '.'))
+      ? parseLocalizedNumber(workHoursInput)
       : currentLog?.hours ?? 0;
     const parsedKilometers = kilometersInput.trim()
-      ? Number(kilometersInput.replace(',', '.'))
+      ? parseLocalizedNumber(kilometersInput)
       : currentLog?.kilometers ?? 0;
     if (!Number.isFinite(parsedHours) || parsedHours < 0 ||
       !Number.isFinite(parsedKilometers) || parsedKilometers < 0 ||
+      parsedHours > 24 || parsedKilometers > 2500 ||
       (parsedHours === 0 && parsedKilometers === 0)) {
-      Alert.alert('Dados inválidos', 'Informe horas ou quilômetros maiores que zero.');
+      showAlert('Dados inválidos', 'Informe horas entre 0 e 24 e quilômetros entre 0 e 2.500. Pelo menos um dos valores deve ser maior que zero.');
       return;
     }
     const updatedLog: WorkLog = {
-      id: existingIndex >= 0 ? workLogs[existingIndex].id : `${Date.now()}`,
-      date: new Date().toISOString(),
+      id: existingIndex >= 0 ? workLogs[existingIndex].id : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      date: existingIndex >= 0 ? workLogs[existingIndex].date : new Date().toISOString(),
       hours: parsedHours,
       kilometers: parsedKilometers,
     };
@@ -529,30 +598,35 @@ export default function App() {
       setWorkLogs(updated);
       setWorkHoursInput('');
       setKilometersInput('');
-      Alert.alert('Jornada atualizada', 'Horas e quilômetros foram salvos.');
+      setEditingWorkLogId(null);
+      showAlert(existingIndex >= 0 ? 'Jornada atualizada' : 'Jornada adicionada', 'Horas e quilômetros foram salvos.');
     } catch {
-      Alert.alert('Não foi possível salvar', 'Tente novamente.');
+      showAlert('Não foi possível salvar', 'Tente novamente.');
     }
   };
 
-  const deleteWorkLog = () => {
-    Alert.alert('Excluir jornada de hoje?', 'Horas e quilômetros deste dia serão removidos.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: () => {
-          const updated = workLogs.filter((log) => new Date(log.date).toDateString() !== todayKey);
-          void AsyncStorage.setItem(WORK_LOGS_KEY, JSON.stringify(updated))
-            .then(() => {
-              setWorkLogs(updated);
-              setWorkHoursInput('');
-              setKilometersInput('');
-            })
-            .catch(() => Alert.alert('Não foi possível excluir', 'Tente novamente.'));
-        },
-      },
-    ]);
+  const editWorkLog = (log: WorkLog) => {
+    setEditingWorkLogId(log.id);
+    setWorkHoursInput(String(log.hours).replace('.', ','));
+    setKilometersInput(String(log.kilometers).replace('.', ','));
+  };
+
+  const cancelWorkLogEdit = () => {
+    setEditingWorkLogId(null);
+    setWorkHoursInput('');
+    setKilometersInput('');
+  };
+
+  const deleteWorkLog = (log: WorkLog) => {
+    confirmAction('Excluir esta jornada?', 'As horas e os quilômetros deste registro serão removidos.', 'Excluir', () => {
+      const updated = workLogs.filter((item) => item.id !== log.id);
+      void AsyncStorage.setItem(WORK_LOGS_KEY, JSON.stringify(updated))
+        .then(() => {
+          setWorkLogs(updated);
+          if (editingWorkLogId === log.id) cancelWorkLogEdit();
+        })
+        .catch(() => showAlert('Não foi possível excluir', 'Tente novamente.'));
+    });
   };
 
   const escapeCsv = (value: string | number) =>
@@ -567,7 +641,7 @@ export default function App() {
 
   const exportExcel = async () => {
     if (!FileSystem.documentDirectory) {
-      Alert.alert('Exportação indisponível', 'O armazenamento local não está disponível neste aparelho.');
+      showAlert('Exportação indisponível', 'O armazenamento local não está disponível neste aparelho.');
       return;
     }
     setExporting(true);
@@ -603,10 +677,10 @@ export default function App() {
           UTI: 'public.comma-separated-values-text',
         });
       } else {
-        Alert.alert('Compartilhamento indisponível', 'Não foi possível abrir o menu de compartilhamento.');
+        showAlert('Compartilhamento indisponível', 'Não foi possível abrir o menu de compartilhamento.');
       }
     } catch {
-      Alert.alert('Não foi possível exportar', 'Tente novamente.');
+      showAlert('Não foi possível exportar', 'Tente novamente.');
     } finally {
       setExporting(false);
     }
@@ -647,29 +721,22 @@ export default function App() {
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Exportar relatório PDF', UTI: 'com.adobe.pdf' });
       } else {
-        Alert.alert('PDF gerado', `Arquivo criado em: ${file.uri}`);
+        showAlert('PDF gerado', `Arquivo criado em: ${file.uri}`);
       }
     } catch {
-      Alert.alert('Não foi possível gerar o PDF', 'Tente novamente.');
+      showAlert('Não foi possível gerar o PDF', 'Tente novamente.');
     } finally {
       setExporting(false);
     }
   };
 
   const deleteEntry = (entry: Entry) => {
-    Alert.alert('Excluir lançamento?', 'Esta ação não pode ser desfeita.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Excluir',
-        style: 'destructive',
-        onPress: () => {
-          const updated = entries.filter((item) => item.id !== entry.id);
-          void AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated))
-            .then(() => setEntries(updated))
-            .catch(() => Alert.alert('Não foi possível excluir', 'Tente novamente.'));
-        },
-      },
-    ]);
+    confirmAction('Excluir lançamento?', 'Esta ação não pode ser desfeita.', 'Excluir', () => {
+      const updated = entries.filter((item) => item.id !== entry.id);
+      void AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated))
+        .then(() => setEntries(updated))
+        .catch(() => showAlert('Não foi possível excluir', 'Tente novamente.'));
+    });
   };
 
   const weekStart = getWeekStart(now);
@@ -681,6 +748,18 @@ export default function App() {
     const date = new Date(entry.createdAt);
     return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
   });
+  const weekWorkLogs = workLogs.filter((log) => {
+    const date = new Date(log.date);
+    return date >= weekStart && date <= now;
+  });
+  const monthWorkLogs = workLogs.filter((log) => {
+    const date = new Date(log.date);
+    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+  });
+  const hoursWeek = weekWorkLogs.reduce((sum, log) => sum + log.hours, 0);
+  const kilometersWeek = weekWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
+  const hoursMonth = monthWorkLogs.reduce((sum, log) => sum + log.hours, 0);
+  const kilometersMonth = monthWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
   const sumEntries = (list: Entry[], type: EntryType) =>
     list.filter((entry) => entry.type === type).reduce((sum, entry) => sum + entry.amount, 0);
   const currentWeek: ChartPoint[] = Array.from({ length: 7 }, (_, index) => {
@@ -720,7 +799,9 @@ export default function App() {
       </View>
       <View style={styles.entryDetails}>
         <Text style={styles.entrySource}>{item.source}</Text>
-        <Text style={styles.entryMeta}>{item.note || new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</Text>
+        <Text style={styles.entryMeta}>
+          {`${new Date(item.createdAt).toLocaleDateString('pt-BR')} · ${item.note || new Date(item.createdAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`}
+        </Text>
       </View>
       <View style={styles.entryActions}>
         <Text style={[styles.entryAmount, item.type === 'income' ? styles.incomeText : styles.expenseText]}>
@@ -764,7 +845,7 @@ export default function App() {
           <Text style={styles.welcomeGreeting}>{greeting},</Text>
           <Text style={styles.welcomeName} numberOfLines={1}>{firstName || 'motorista'}</Text>
           <Text style={styles.welcomeVehicle} numberOfLines={1}>
-            {[vehicle.trim(), fuelType].filter(Boolean).join(' · ') || 'Seu dia na estrada, sob controle'}
+            {[vehicle.trim(), vehicleYear, vehicleType, fuelType].filter(Boolean).join(' · ') || 'Seu dia na estrada, sob controle'}
           </Text>
         </View>
       </View>
@@ -870,12 +951,27 @@ export default function App() {
       <View style={styles.pageHeading}>
         <Text style={styles.pageEyebrow}>SEU DIA A DIA</Text>
         <Text style={styles.pageTitle}>Lançamentos</Text>
-        <Text style={styles.pageDescription}>Acompanhe seus ganhos e despesas em um só lugar.</Text>
+        <Text style={styles.pageDescription}>Consulte, edite e acompanhe seu histórico financeiro.</Text>
       </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterList}>
+        {(['today', 'week', 'month', 'all'] as EntryFilter[]).map((filter) => (
+          <Pressable
+            key={filter}
+            style={[styles.filterChip, entryFilter === filter && styles.filterChipActive]}
+            onPress={() => setEntryFilter(filter)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: entryFilter === filter }}
+          >
+            <Text style={[styles.filterChipText, entryFilter === filter && styles.filterChipTextActive]}>
+              {entryFilterLabels[filter]}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       <View style={styles.listSummary}>
-        <View><Text style={styles.summaryLabel}>Ganhos hoje</Text><Text style={[styles.summaryAmount, styles.incomeText]}>{currency(totals.income)}</Text></View>
+        <View><Text style={styles.summaryLabel}>Ganhos · {entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.incomeText]}>{currency(filteredIncome)}</Text></View>
         <View style={styles.summaryDivider} />
-        <View><Text style={styles.summaryLabel}>Despesas hoje</Text><Text style={[styles.summaryAmount, styles.expenseText]}>{currency(totals.expenses)}</Text></View>
+        <View><Text style={styles.summaryLabel}>Despesas · {entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.expenseText]}>{currency(filteredExpenses)}</Text></View>
       </View>
       <View style={styles.journeyCard}>
         <View style={styles.journeyHeading}>
@@ -884,17 +980,35 @@ export default function App() {
             <Text style={styles.settingsTitle}>Jornada de hoje</Text>
             <Text style={styles.settingsDescription}>{hoursToday.toLocaleString('pt-BR')} h · {kilometersToday.toLocaleString('pt-BR')} km registrados</Text>
           </View>
-          {todayWorkLogs.length ? (
-            <Pressable
-              style={styles.entryIconButton}
-              onPress={deleteWorkLog}
-              accessibilityRole="button"
-              accessibilityLabel="Excluir jornada de hoje"
-            >
-              <Icon name="trash-can-outline" size={16} color="#F08D83" />
-            </Pressable>
-          ) : null}
         </View>
+        {todayWorkLogs.map((log, index) => (
+          <View key={log.id} style={styles.journeySessionRow}>
+            <View style={styles.journeySessionInfo}>
+              <Text style={styles.journeySessionTitle}>Jornada {index + 1}</Text>
+              <Text style={styles.journeySessionMeta}>
+                {log.hours.toLocaleString('pt-BR')} h · {log.kilometers.toLocaleString('pt-BR')} km
+              </Text>
+            </View>
+            <View style={styles.journeySessionActions}>
+              <Pressable
+                style={styles.entryIconButton}
+                onPress={() => editWorkLog(log)}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar jornada ${index + 1}`}
+              >
+                <Icon name="pencil-outline" size={16} color="#D7D8D2" />
+              </Pressable>
+              <Pressable
+                style={styles.entryIconButton}
+                onPress={() => deleteWorkLog(log)}
+                accessibilityRole="button"
+                accessibilityLabel={`Excluir jornada ${index + 1}`}
+              >
+                <Icon name="trash-can-outline" size={16} color="#F08D83" />
+              </Pressable>
+            </View>
+          </View>
+        ))}
         <View style={styles.workInputGrid}>
           <View style={styles.workInputWrap}>
             <Text style={styles.inputLabel}>HORAS</Text>
@@ -903,7 +1017,7 @@ export default function App() {
               value={workHoursInput}
               onChangeText={setWorkHoursInput}
               keyboardType="decimal-pad"
-              placeholder={hoursToday ? String(hoursToday) : 'Ex.: 8'}
+              placeholder="Ex.: 8"
               placeholderTextColor="#676963"
             />
           </View>
@@ -914,24 +1028,29 @@ export default function App() {
               value={kilometersInput}
               onChangeText={setKilometersInput}
               keyboardType="decimal-pad"
-              placeholder={kilometersToday ? String(kilometersToday) : 'Ex.: 120'}
+              placeholder="Ex.: 120"
               placeholderTextColor="#676963"
             />
           </View>
         </View>
         <Pressable style={styles.saveGoalButton} onPress={() => void saveWorkLog()}>
-          <Text style={styles.saveGoalText}>Salvar jornada</Text>
+          <Text style={styles.saveGoalText}>{editingWorkLogId ? 'Salvar alterações' : 'Adicionar jornada'}</Text>
         </Pressable>
+        {editingWorkLogId ? (
+          <Pressable style={styles.cancelEditButton} onPress={cancelWorkLogEdit}>
+            <Text style={styles.cancelEditText}>Cancelar edição</Text>
+          </Pressable>
+        ) : null}
       </View>
-      {todayEntries.length ? (
+      {filteredEntries.length ? (
         <View style={styles.listCard}>
-          {todayEntries.map((entry) => <View key={entry.id}>{renderEntry({ item: entry })}</View>)}
+          {filteredEntries.map((entry) => <View key={entry.id}>{renderEntry({ item: entry })}</View>)}
         </View>
       ) : (
         <View style={styles.emptyCard}>
           <View style={styles.emptyIcon}><Icon name="notebook-outline" size={22} color={YELLOW} /></View>
-          <Text style={styles.emptyTitle}>Nenhum lançamento ainda</Text>
-          <Text style={styles.emptyCopy}>Quando registrar uma movimentação, ela aparecerá aqui.</Text>
+          <Text style={styles.emptyTitle}>Nenhum lançamento {entryFilter === 'today' ? 'hoje' : entryFilter === 'all' ? 'ainda' : 'neste período'}</Text>
+          <Text style={styles.emptyCopy}>Experimente outro período ou registre uma movimentação para acompanhar seu resultado.</Text>
         </View>
       )}
       <View style={styles.quickActions}>
@@ -954,6 +1073,13 @@ export default function App() {
         <Text style={styles.pageTitle}>Relatórios</Text>
         <Text style={styles.pageDescription}>Uma visão clara de como seu trabalho está rendendo.</Text>
       </View>
+      <SectionTitle title="Desempenho de hoje" />
+      <View style={styles.reportCard}>
+        <Text style={styles.reportMainLabel}>Lucro líquido</Text>
+        <Text style={styles.reportMainValue}>{currency(totals.profit)}</Text>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro por hora</Text><Text style={styles.reportValue}>{hoursToday > 0 ? currency(totals.profit / hoursToday) : 'Registre as horas'}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersToday > 0 ? currency(totals.expenses / kilometersToday) : 'Registre os km'}</Text></View>
+      </View>
       <SectionTitle title="Movimentação · esta semana" />
       <ActivityChart data={currentWeek} />
       <View style={styles.reportCard}>
@@ -961,6 +1087,9 @@ export default function App() {
         <Text style={styles.reportMainValue}>{currency(sumEntries(weekEntries, 'income') - sumEntries(weekEntries, 'expense'))}</Text>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Total recebido</Text><Text style={styles.reportValue}>{currency(sumEntries(weekEntries, 'income'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Total gasto</Text><Text style={styles.reportValue}>{currency(sumEntries(weekEntries, 'expense'))}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Jornada registrada</Text><Text style={styles.reportValue}>{hoursWeek.toLocaleString('pt-BR')} h · {kilometersWeek.toLocaleString('pt-BR')} km</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro médio por hora</Text><Text style={styles.reportValue}>{hoursWeek > 0 ? currency((sumEntries(weekEntries, 'income') - sumEntries(weekEntries, 'expense')) / hoursWeek) : 'Registre as horas'}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersWeek > 0 ? currency(sumEntries(weekEntries, 'expense') / kilometersWeek) : 'Registre os km'}</Text></View>
       </View>
       <SectionTitle title="Visão mensal" />
       <View style={styles.reportCard}>
@@ -968,6 +1097,9 @@ export default function App() {
         <Text style={styles.reportMainValue}>{currency(sumEntries(monthEntries, 'income') - sumEntries(monthEntries, 'expense'))}</Text>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Faturamento</Text><Text style={styles.reportValue}>{currency(sumEntries(monthEntries, 'income'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas</Text><Text style={styles.reportValue}>{currency(sumEntries(monthEntries, 'expense'))}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Jornada registrada</Text><Text style={styles.reportValue}>{hoursMonth.toLocaleString('pt-BR')} h · {kilometersMonth.toLocaleString('pt-BR')} km</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro médio por hora</Text><Text style={styles.reportValue}>{hoursMonth > 0 ? currency((sumEntries(monthEntries, 'income') - sumEntries(monthEntries, 'expense')) / hoursMonth) : 'Registre as horas'}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersMonth > 0 ? currency(sumEntries(monthEntries, 'expense') / kilometersMonth) : 'Registre os km'}</Text></View>
       </View>
       <Text style={styles.chartSectionCaption}>Ganhos e despesas por semana do mês</Text>
       <ActivityChart data={monthPeriods} />
@@ -1028,8 +1160,33 @@ export default function App() {
           placeholder="Ex.: Chevrolet Onix"
           placeholderTextColor="#676963"
           autoCapitalize="words"
+          returnKeyType="next"
+        />
+        <Text style={styles.inputLabel}>ANO DO VEÍCULO · OPCIONAL</Text>
+        <TextInput
+          style={styles.profileInput}
+          value={vehicleYear}
+          onChangeText={(value) => setVehicleYear(value.replace(/\D/g, '').slice(0, 4))}
+          placeholder={`Ex.: ${now.getFullYear() - 3}`}
+          placeholderTextColor="#676963"
+          keyboardType="number-pad"
+          maxLength={4}
           returnKeyType="done"
         />
+        <Text style={styles.inputLabel}>TIPO DE VEÍCULO · OPCIONAL</Text>
+        <View style={styles.fuelOptions}>
+          {VEHICLE_TYPES.map((option) => (
+            <Pressable
+              key={option}
+              style={[styles.fuelOption, vehicleType === option && styles.fuelOptionActive]}
+              onPress={() => setVehicleType(vehicleType === option ? '' : option)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: vehicleType === option }}
+            >
+              <Text style={[styles.fuelOptionText, vehicleType === option && styles.fuelOptionTextActive]}>{option}</Text>
+            </Pressable>
+          ))}
+        </View>
         <Text style={styles.inputLabel}>COMBUSTÍVEL</Text>
         <View style={styles.fuelOptions}>
           {FUEL_TYPES.map((option) => (
@@ -1388,6 +1545,11 @@ const styles = StyleSheet.create({
   pageEyebrow: { color: YELLOW, fontSize: 9, fontWeight: '800', letterSpacing: 1.6 },
   pageTitle: { color: '#F4F4EF', fontSize: 29, fontWeight: '800', letterSpacing: -0.7, marginTop: 7 },
   pageDescription: { color: '#8E9088', fontSize: 12, lineHeight: 18, marginTop: 6 },
+  filterList: { gap: 8, paddingRight: 4, marginBottom: 13 },
+  filterChip: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 18, backgroundColor: '#171815', borderWidth: 1, borderColor: '#30312B' },
+  filterChipActive: { backgroundColor: '#302B16', borderColor: '#8A7110' },
+  filterChipText: { color: '#A3A49D', fontSize: 10, fontWeight: '700' },
+  filterChipTextActive: { color: YELLOW, fontWeight: '800' },
   listSummary: { width: '100%', maxWidth: 900, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 18, borderRadius: 18, backgroundColor: '#171815', borderWidth: 1, borderColor: '#34352D', marginBottom: 16 },
   summaryLabel: { color: '#8D8F87', fontSize: 10 },
   summaryAmount: { fontSize: 14, fontWeight: '700', marginTop: 6 },
@@ -1395,6 +1557,13 @@ const styles = StyleSheet.create({
   journeyCard: { padding: 16, backgroundColor: '#171815', borderRadius: 19, borderWidth: 1, borderColor: '#35311F', marginBottom: 15 },
   journeyHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 10 },
   journeyTitleGroup: { flex: 1 },
+  journeySessionRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', backgroundColor: '#10110F', borderWidth: 1, borderColor: '#30312B', borderRadius: 12, paddingLeft: 12, paddingRight: 7, marginBottom: 8 },
+  journeySessionInfo: { flex: 1 },
+  journeySessionTitle: { color: '#EAEAE5', fontSize: 11, fontWeight: '700' },
+  journeySessionMeta: { color: '#92948C', fontSize: 10, marginTop: 4 },
+  journeySessionActions: { flexDirection: 'row', gap: 3 },
+  cancelEditButton: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 8, borderRadius: 12, borderWidth: 1, borderColor: '#34352D' },
+  cancelEditText: { color: '#A3A49D', fontSize: 11, fontWeight: '700' },
   reportCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 20, backgroundColor: '#171815', borderRadius: 21, borderWidth: 1, borderColor: '#34352D', marginBottom: 12, shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
   reportMainLabel: { color: '#969890', fontSize: 11 },
   reportMainValue: { color: YELLOW, fontSize: 26, fontWeight: '800', marginTop: 7, marginBottom: 16 },
