@@ -55,7 +55,7 @@ const WORK_LOGS_KEY = '@rendix/work-logs';
 const PROFILE_KEY = '@rendix/driver-profile';
 const INCOME_SOURCES_KEY = '@rendix/income-sources';
 const EXPENSE_SOURCES_KEY = '@rendix/expense-sources';
-const YELLOW = '#F5C400';
+const YELLOW = '#D7F06A';
 const INCOME_SOURCES = ['Uber', '99', 'inDrive', 'Particular', 'Vai de Boa', 'Gorjetas'];
 const EXPENSE_SOURCES = ['Combustível', 'Alimentação', 'Pedágio', 'Estacionamento', 'Manutenção', 'Outros'];
 const FUEL_TYPES = ['Flex', 'Gasolina', 'Etanol', 'Diesel', 'GNV', 'Elétrico'];
@@ -103,7 +103,7 @@ const getWeekStart = (date: Date) => {
 function Icon({
   name,
   size = 20,
-  color = '#F4F4F1',
+  color = '#173B30',
 }: {
   name: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   size?: number;
@@ -128,7 +128,7 @@ function StatCard({
       <View style={styles.statTop}>
         <Text style={styles.statLabel}>{label}</Text>
         <View style={[styles.statIcon, accent && styles.statIconAccent]}>
-          <Icon name={icon} size={17} color={accent ? '#101010' : '#A6A7A2'} />
+          <Icon name={icon} size={17} color={accent ? '#173B30' : '#71837A'} />
         </View>
       </View>
       <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
@@ -710,7 +710,7 @@ export default function App() {
       accessibilityLabel={`Editar ou excluir ${item.source}`}
     >
       <View style={[styles.entryGlyph, item.type === 'income' ? styles.incomeGlyph : styles.expenseGlyph]}>
-        <Icon name={item.type === 'income' ? 'arrow-bottom-left' : 'arrow-top-right'} size={18} color={item.type === 'income' ? '#86D9A0' : '#F18C83'} />
+        <Icon name={item.type === 'income' ? 'arrow-bottom-left' : 'arrow-top-right'} size={18} color={item.type === 'income' ? '#16845D' : '#C95142'} />
       </View>
       <View style={styles.entryDetails}>
         <Text style={styles.entrySource}>{item.source}</Text>
@@ -730,7 +730,7 @@ export default function App() {
             accessibilityRole="button"
             accessibilityLabel="Editar lançamento"
           >
-            <Icon name="pencil-outline" size={16} color="#D7D8D2" />
+            <Icon name="pencil-outline" size={16} color="#60756B" />
           </Pressable>
           <Pressable
             style={styles.entryIconButton}
@@ -739,7 +739,7 @@ export default function App() {
             accessibilityRole="button"
             accessibilityLabel="Excluir lançamento"
           >
-            <Icon name="trash-can-outline" size={16} color="#F08D83" />
+            <Icon name="trash-can-outline" size={16} color="#C95142" />
           </Pressable>
         </View>
       </View>
@@ -753,7 +753,7 @@ export default function App() {
           <Image source={{ uri: profilePhoto }} style={styles.welcomeAvatar} />
         ) : (
           <View style={styles.welcomeIcon}>
-            <Icon name="account-outline" size={20} color={YELLOW} />
+            <Icon name="account-outline" size={20} color="#315B41" />
           </View>
         )}
         <View style={styles.welcomeText}>
@@ -785,7 +785,7 @@ export default function App() {
             <View style={styles.heroBreakdown}>
               <View style={styles.breakdownItem}>
                 <View style={[styles.breakdownIcon, styles.incomeBreakdownIcon]}>
-                  <Icon name="arrow-bottom-left" size={15} color="#86D9A0" />
+                  <Icon name="arrow-bottom-left" size={15} color="#8FDEA8" />
                 </View>
                 <View>
                   <Text style={styles.heroSmallLabel}>Ganhos</Text>
@@ -794,7 +794,7 @@ export default function App() {
               </View>
               <View style={styles.breakdownItem}>
                 <View style={[styles.breakdownIcon, styles.expenseBreakdownIcon]}>
-                  <Icon name="arrow-top-right" size={15} color="#F18C83" />
+                  <Icon name="arrow-top-right" size={15} color="#FFAB96" />
                 </View>
                 <View>
                   <Text style={styles.heroSmallLabel}>Despesas</Text>
@@ -812,7 +812,7 @@ export default function App() {
             <View style={styles.goalHeader}>
               <View style={styles.goalTitleGroup}>
                 <View style={styles.goalIcon}>
-                  <Icon name="flag-variant-outline" size={18} color={YELLOW} />
+                  <Icon name="flag-variant-outline" size={18} color="#315B41" />
                 </View>
                 <View>
                   <Text style={styles.goalTitle}>Meta diária</Text>
@@ -838,7 +838,7 @@ export default function App() {
               <View><Text style={styles.actionLabel}>Adicionar ganho</Text><Text style={styles.actionHint}>Nova entrada</Text></View>
             </Pressable>
             <Pressable style={styles.actionButton} onPress={() => openEntryModal('expense')}>
-              <View style={styles.actionIconExpense}><Icon name="minus" color="#F1F1ED" size={20} /></View>
+              <View style={styles.actionIconExpense}><Icon name="minus" color="#FFFFFF" size={20} /></View>
               <View><Text style={styles.actionLabel}>Adicionar despesa</Text><Text style={styles.actionHint}>Novo gasto</Text></View>
             </Pressable>
           </View>
@@ -850,12 +850,12 @@ export default function App() {
             </View>
           ) : (
             <View style={styles.emptyCard}>
-              <View style={styles.emptyIcon}><Icon name="receipt-text-outline" size={22} color={YELLOW} /></View>
+              <View style={styles.emptyIcon}><Icon name="receipt-text-outline" size={22} color="#315B41" /></View>
               <Text style={styles.emptyTitle}>Seu dia começa por aqui</Text>
               <Text style={styles.emptyCopy}>Registre ganhos e despesas para acompanhar seu lucro real.</Text>
             </View>
           )}
-          <Text style={styles.privacyNote}><Icon name="shield-check-outline" size={14} color="#777A74" /> Seus dados ficam salvos neste aparelho</Text>
+          <Text style={styles.privacyNote}><Icon name="shield-check-outline" size={14} color="#71837A" /> Seus dados ficam salvos neste aparelho</Text>
         </View>
       </View>
     </>
@@ -890,7 +890,7 @@ export default function App() {
       </View>
       <View style={styles.journeyCard}>
         <View style={styles.journeyHeading}>
-          <View style={styles.goalIcon}><Icon name="steering" size={18} color={YELLOW} /></View>
+          <View style={styles.goalIcon}><Icon name="steering" size={18} color="#315B41" /></View>
           <View style={styles.journeyTitleGroup}>
             <Text style={styles.settingsTitle}>Jornada de hoje</Text>
             <Text style={styles.settingsDescription}>{hoursToday.toLocaleString('pt-BR')} h · {kilometersToday.toLocaleString('pt-BR')} km registrados</Text>
@@ -911,7 +911,7 @@ export default function App() {
                 accessibilityRole="button"
                 accessibilityLabel={`Editar jornada ${index + 1}`}
               >
-                <Icon name="pencil-outline" size={16} color="#D7D8D2" />
+                <Icon name="pencil-outline" size={16} color="#60756B" />
               </Pressable>
               <Pressable
                 style={styles.entryIconButton}
@@ -919,7 +919,7 @@ export default function App() {
                 accessibilityRole="button"
                 accessibilityLabel={`Excluir jornada ${index + 1}`}
               >
-                <Icon name="trash-can-outline" size={16} color="#F08D83" />
+                <Icon name="trash-can-outline" size={16} color="#C95142" />
               </Pressable>
             </View>
           </View>
@@ -933,7 +933,7 @@ export default function App() {
               onChangeText={setWorkHoursInput}
               keyboardType="decimal-pad"
               placeholder="Ex.: 8"
-              placeholderTextColor="#676963"
+              placeholderTextColor="#87958D"
             />
           </View>
           <View style={styles.workInputWrap}>
@@ -944,7 +944,7 @@ export default function App() {
               onChangeText={setKilometersInput}
               keyboardType="decimal-pad"
               placeholder="Ex.: 120"
-              placeholderTextColor="#676963"
+              placeholderTextColor="#87958D"
             />
           </View>
         </View>
@@ -963,7 +963,7 @@ export default function App() {
         </View>
       ) : (
         <View style={styles.emptyCard}>
-          <View style={styles.emptyIcon}><Icon name="notebook-outline" size={22} color={YELLOW} /></View>
+          <View style={styles.emptyIcon}><Icon name="notebook-outline" size={22} color="#315B41" /></View>
           <Text style={styles.emptyTitle}>Nenhum lançamento {entryFilter === 'today' ? 'hoje' : entryFilter === 'all' ? 'ainda' : 'neste período'}</Text>
           <Text style={styles.emptyCopy}>Experimente outro período ou registre uma movimentação para acompanhar seu resultado.</Text>
         </View>
@@ -974,7 +974,7 @@ export default function App() {
           <Text style={styles.actionLabel}>Adicionar ganho</Text>
         </Pressable>
         <Pressable style={styles.actionButton} onPress={() => openEntryModal('expense')}>
-          <View style={styles.actionIconExpense}><Icon name="minus" color="#F1F1ED" size={20} /></View>
+          <View style={styles.actionIconExpense}><Icon name="minus" color="#FFFFFF" size={20} /></View>
           <Text style={styles.actionLabel}>Adicionar despesa</Text>
         </Pressable>
       </View>
@@ -1019,7 +1019,7 @@ export default function App() {
       <Text style={styles.chartSectionCaption}>Ganhos e despesas por semana do mês</Text>
       <ActivityChart data={monthPeriods} />
       <View style={styles.reportHint}>
-        <Icon name="lightbulb-on-outline" size={18} color={YELLOW} />
+        <Icon name="lightbulb-on-outline" size={18} color="#315B41" />
         <Text style={styles.reportHintText}>Seus relatórios ficam mais completos conforme você registra seus dias.</Text>
       </View>
     </>
@@ -1034,7 +1034,7 @@ export default function App() {
       </View>
       <View style={styles.settingsCard}>
         <View style={styles.settingsHeading}>
-          <View style={styles.goalIcon}><Icon name="account-star-outline" size={18} color={YELLOW} /></View>
+          <View style={styles.goalIcon}><Icon name="account-star-outline" size={18} color="#315B41" /></View>
           <View><Text style={styles.settingsTitle}>Perfil do motorista</Text><Text style={styles.settingsDescription}>Deixe o RENDIX com a sua cara</Text></View>
         </View>
         <View style={styles.profilePhotoRow}>
@@ -1042,12 +1042,12 @@ export default function App() {
             <Image source={{ uri: profilePhoto }} style={styles.profilePhoto} />
           ) : (
             <View style={styles.profilePhotoPlaceholder}>
-              <Icon name="account-outline" size={34} color={YELLOW} />
+              <Icon name="account-outline" size={34} color="#315B41" />
             </View>
           )}
           <View style={styles.profilePhotoActions}>
             <Pressable style={styles.photoButton} onPress={() => void pickProfilePhoto()}>
-              <Icon name="camera-outline" size={17} color="#11120F" />
+              <Icon name="camera-outline" size={17} color="#173B30" />
               <Text style={styles.photoButtonText}>{profilePhoto ? 'Alterar foto' : 'Adicionar foto'}</Text>
             </Pressable>
             {profilePhoto ? (
@@ -1063,7 +1063,7 @@ export default function App() {
           value={profileName}
           onChangeText={setProfileName}
           placeholder="Como podemos te chamar?"
-          placeholderTextColor="#676963"
+          placeholderTextColor="#87958D"
           autoCapitalize="words"
           returnKeyType="next"
         />
@@ -1073,7 +1073,7 @@ export default function App() {
           value={vehicle}
           onChangeText={setVehicle}
           placeholder="Ex.: Chevrolet Onix"
-          placeholderTextColor="#676963"
+          placeholderTextColor="#87958D"
           autoCapitalize="words"
           returnKeyType="next"
         />
@@ -1083,7 +1083,7 @@ export default function App() {
           value={vehicleYear}
           onChangeText={(value) => setVehicleYear(value.replace(/\D/g, '').slice(0, 4))}
           placeholder={`Ex.: ${now.getFullYear() - 3}`}
-          placeholderTextColor="#676963"
+          placeholderTextColor="#87958D"
           keyboardType="number-pad"
           maxLength={4}
           returnKeyType="done"
@@ -1120,7 +1120,7 @@ export default function App() {
       </View>
       <View style={styles.settingsCard}>
         <View style={styles.settingsHeading}>
-          <View style={styles.goalIcon}><Icon name="flag-variant-outline" size={18} color={YELLOW} /></View>
+          <View style={styles.goalIcon}><Icon name="flag-variant-outline" size={18} color="#315B41" /></View>
           <View><Text style={styles.settingsTitle}>Meta diária</Text><Text style={styles.settingsDescription}>Defina seu objetivo de lucro líquido</Text></View>
         </View>
         <Text style={styles.inputLabel}>VALOR DA META</Text>
@@ -1132,7 +1132,7 @@ export default function App() {
             onChangeText={setGoalInput}
             keyboardType="decimal-pad"
             placeholder="300,00"
-            placeholderTextColor="#676963"
+            placeholderTextColor="#87958D"
           />
         </View>
         <Pressable style={styles.saveGoalButton} onPress={() => void saveGoal()}>
@@ -1141,22 +1141,22 @@ export default function App() {
       </View>
       <View style={styles.settingsCard}>
         <View style={styles.settingsHeading}>
-          <View style={styles.goalIcon}><Icon name="export-variant" size={18} color={YELLOW} /></View>
+          <View style={styles.goalIcon}><Icon name="export-variant" size={18} color="#315B41" /></View>
           <View><Text style={styles.settingsTitle}>Exportar dados</Text><Text style={styles.settingsDescription}>PDF ou planilha compatível com Excel</Text></View>
         </View>
         <View style={styles.exportGrid}>
           <Pressable style={styles.exportButton} onPress={() => void exportPdf()} disabled={exporting}>
-            <Icon name="file-pdf-box" size={21} color="#F2F2ED" />
+            <Icon name="file-pdf-box" size={21} color="#285743" />
             <Text style={styles.exportButtonText}>{exporting ? 'Gerando...' : 'Exportar PDF'}</Text>
           </Pressable>
           <Pressable style={styles.exportButton} onPress={() => void exportExcel()} disabled={exporting}>
-            <Icon name="file-excel-box" size={21} color="#F2F2ED" />
+            <Icon name="file-excel-box" size={21} color="#285743" />
             <Text style={styles.exportButtonText}>{exporting ? 'Gerando...' : 'Exportar Excel'}</Text>
           </Pressable>
         </View>
       </View>
       <View style={styles.settingsFootnote}>
-        <Icon name="lock-outline" size={17} color="#92948E" />
+        <Icon name="lock-outline" size={17} color="#71837A" />
         <Text style={styles.settingsFootnoteText}>O RENDIX não acessa suas contas bancárias ou de aplicativos. Seus dados financeiros permanecem no aparelho.</Text>
       </View>
       <Text style={styles.versionText}>RENDIX · VERSÃO 1.3</Text>
@@ -1171,21 +1171,21 @@ export default function App() {
   ];
 
   if (!ready) {
-    return <View style={styles.loading}><StatusBar style="light" /><ActivityIndicator color={YELLOW} size="large" /></View>;
+    return <View style={styles.loading}><StatusBar style="dark" /><ActivityIndicator color="#315B41" size="large" /></View>;
   }
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={styles.topBar}>
         <View style={styles.brandLockup}>
-          <View style={styles.brandMark}><Icon name="steering" size={18} color="#10110E" /></View>
+          <View style={styles.brandMark}><Icon name="steering" size={18} color="#173B30" /></View>
           <Text style={styles.brandName}>RENDIX</Text>
         </View>
         <Pressable style={styles.profileButton} onPress={() => setTab('settings')}>
           {profilePhoto
             ? <Image source={{ uri: profilePhoto }} style={styles.topProfilePhoto} />
-            : <Icon name="account-outline" size={20} color="#D8D9D3" />}
+            : <Icon name="account-outline" size={20} color="#496259" />}
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[styles.content, isTablet && styles.contentTablet]} showsVerticalScrollIndicator={false}>
@@ -1212,7 +1212,7 @@ export default function App() {
             return (
               <Pressable key={item.id} style={styles.tabButton} onPress={() => setTab(item.id)}>
                 <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive]}>
-                  <Icon name={item.icon} size={20} color={active ? YELLOW : '#777A74'} />
+                  <Icon name={item.icon} size={20} color={active ? '#173B30' : '#839188'} />
                 </View>
                 <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{item.label}</Text>
               </Pressable>
@@ -1238,7 +1238,7 @@ export default function App() {
                 </Text>
               </View>
               <Pressable style={styles.closeButton} onPress={() => { setModalVisible(false); setEditingEntryId(null); }}>
-                <Icon name="close" size={20} color="#C4C5BF" />
+                <Icon name="close" size={20} color="#65786F" />
               </Pressable>
             </View>
             <View style={styles.typeSwitch}>
@@ -1258,7 +1258,7 @@ export default function App() {
                 onChangeText={setAmount}
                 keyboardType="decimal-pad"
                 placeholder="0,00"
-                placeholderTextColor="#62645E"
+                placeholderTextColor="#87958D"
                 autoFocus
               />
             </View>
@@ -1276,7 +1276,7 @@ export default function App() {
               value={note}
               onChangeText={setNote}
               placeholder="Ex.: abastecimento no posto"
-              placeholderTextColor="#62645E"
+              placeholderTextColor="#87958D"
               returnKeyType="done"
             />
             <Pressable style={[styles.submitButton, entryType === 'expense' && styles.submitButtonExpense, saving && styles.submitButtonDisabled]} onPress={() => void saveEntry()} disabled={saving}>
@@ -1292,216 +1292,216 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0A0B0A' },
-  loading: { flex: 1, backgroundColor: '#0A0B0A', alignItems: 'center', justifyContent: 'center' },
-  topBar: { height: 68, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#24251F', backgroundColor: '#0D0E0C' },
+  screen: { flex: 1, backgroundColor: '#F2F6F1' },
+  loading: { flex: 1, backgroundColor: '#F2F6F1', alignItems: 'center', justifyContent: 'center' },
+  topBar: { height: 68, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#E1E9E2', backgroundColor: '#FFFFFF' },
   brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandMark: { width: 32, height: 32, borderRadius: 11, backgroundColor: YELLOW, alignItems: 'center', justifyContent: 'center', shadowColor: YELLOW, shadowOpacity: 0.22, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  brandName: { color: '#F6F6F1', fontSize: 16, fontWeight: '900', letterSpacing: 1.5 },
-  profileButton: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#181916', borderWidth: 1, borderColor: '#272823' },
+  brandName: { color: '#173B30', fontSize: 16, fontWeight: '900', letterSpacing: 1.5 },
+  profileButton: { width: 38, height: 38, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F6F1', borderWidth: 1, borderColor: '#E1E9E2' },
   topProfilePhoto: { width: 36, height: 36, borderRadius: 18 },
-  content: { width: '100%', paddingHorizontal: 20, paddingTop: 22, paddingBottom: 10 },
-  contentTablet: { maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 30, paddingBottom: 20 },
+  content: { width: '100%', paddingHorizontal: 20, paddingTop: 23, paddingBottom: 12 },
+  contentTablet: { maxWidth: 1240, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 32, paddingBottom: 20 },
   screenTransition: { width: '100%' },
   dashboardColumns: { gap: 0 },
   dashboardColumnsTablet: { flexDirection: 'row', alignItems: 'flex-start', gap: 22 },
   dashboardPrimary: { flex: 1.2, minWidth: 0 },
   dashboardSecondary: { flex: 0.9, minWidth: 0 },
   welcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 17 },
-  welcomeIcon: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#29271A', borderWidth: 1, borderColor: '#40391F', alignItems: 'center', justifyContent: 'center' },
+  welcomeIcon: { width: 44, height: 44, borderRadius: 16, backgroundColor: '#E5F0DC', borderWidth: 1, borderColor: '#D5E6C7', alignItems: 'center', justifyContent: 'center' },
   welcomeAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: YELLOW },
   welcomeText: { flex: 1 },
-  welcomeGreeting: { color: '#A5A79E', fontSize: 11, fontWeight: '600' },
-  welcomeName: { color: '#F6F6F1', fontSize: 19, fontWeight: '800', letterSpacing: -0.3, marginTop: 1, textTransform: 'capitalize' },
-  welcomeVehicle: { color: '#85877F', fontSize: 10, marginTop: 2 },
-  heroCard: { backgroundColor: '#171813', borderRadius: 26, padding: 23, borderWidth: 1, borderColor: '#51451E', overflow: 'hidden', position: 'relative', shadowColor: '#000000', shadowOpacity: 0.32, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 7 },
-  heroGlow: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: 'rgba(245,196,0,0.08)', top: -118, right: -76 },
-  heroRing: { position: 'absolute', width: 174, height: 174, borderRadius: 87, borderWidth: 1, borderColor: 'rgba(245,196,0,0.16)', top: -83, right: -39 },
+  welcomeGreeting: { color: '#6E8176', fontSize: 12, fontWeight: '600' },
+  welcomeName: { color: '#173B30', fontSize: 21, fontWeight: '800', letterSpacing: -0.4, marginTop: 1, textTransform: 'capitalize' },
+  welcomeVehicle: { color: '#73847B', fontSize: 11, marginTop: 3 },
+  heroCard: { backgroundColor: '#173B30', borderRadius: 27, padding: 23, borderWidth: 1, borderColor: '#285844', overflow: 'hidden', position: 'relative', shadowColor: '#173B30', shadowOpacity: 0.2, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  heroGlow: { position: 'absolute', width: 250, height: 250, borderRadius: 125, backgroundColor: 'rgba(215,240,106,0.12)', top: -118, right: -76 },
+  heroRing: { position: 'absolute', width: 174, height: 174, borderRadius: 87, borderWidth: 1, borderColor: 'rgba(215,240,106,0.24)', top: -83, right: -39 },
   heroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  eyebrow: { color: '#A0A198', fontSize: 10, fontWeight: '800', letterSpacing: 1.6 },
-  heroDate: { color: '#70726B', fontSize: 12, marginTop: 6, textTransform: 'capitalize' },
-  todayBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#23241F', borderRadius: 20 },
+  eyebrow: { color: '#C6D5CB', fontSize: 10, fontWeight: '800', letterSpacing: 1.6 },
+  heroDate: { color: '#B1C2B8', fontSize: 12, marginTop: 6, textTransform: 'capitalize' },
+  todayBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#285641', borderRadius: 20 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: YELLOW },
-  todayBadgeText: { color: '#D8D9D3', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  heroAmount: { color: '#FFD940', fontSize: 39, lineHeight: 47, fontWeight: '800', letterSpacing: -1.7, marginTop: 25 },
-  heroCaption: { color: '#B3B4AC', fontSize: 12, marginTop: 1 },
-  heroDivider: { height: 1, backgroundColor: '#34352E', marginTop: 21, marginBottom: 16 },
+  todayBadgeText: { color: '#F3F8F3', fontSize: 9, fontWeight: '800', letterSpacing: 1 },
+  heroAmount: { color: YELLOW, fontSize: 39, lineHeight: 47, fontWeight: '800', letterSpacing: -1.7, marginTop: 25 },
+  heroCaption: { color: '#D2DFD7', fontSize: 12, marginTop: 1 },
+  heroDivider: { height: 1, backgroundColor: '#3A624D', marginTop: 21, marginBottom: 16 },
   heroBreakdown: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   breakdownItem: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
   breakdownIcon: { width: 30, height: 30, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  incomeBreakdownIcon: { backgroundColor: '#1C2A20' },
-  expenseBreakdownIcon: { backgroundColor: '#2B201E' },
-  heroSmallLabel: { color: '#93958D', fontSize: 10 },
-  heroSmallValue: { color: '#F2F2ED', fontSize: 13, fontWeight: '700', marginTop: 4 },
-  statsGrid: { flexDirection: 'row', gap: 12, marginTop: 13 },
-  statCard: { flex: 1, padding: 16, minHeight: 98, borderRadius: 19, backgroundColor: '#171815', borderWidth: 1, borderColor: '#34352D', shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  incomeBreakdownIcon: { backgroundColor: '#285C44' },
+  expenseBreakdownIcon: { backgroundColor: '#64443E' },
+  heroSmallLabel: { color: '#C1D0C7', fontSize: 10 },
+  heroSmallValue: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginTop: 4 },
+  statsGrid: { flexDirection: 'row', gap: 12, marginTop: 14 },
+  statCard: { flex: 1, padding: 16, minHeight: 100, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2EAE3', shadowColor: '#173B30', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statLabel: { color: '#92948C', fontSize: 11, fontWeight: '600', flexShrink: 1 },
-  statIcon: { width: 28, height: 28, borderRadius: 10, backgroundColor: '#22231F', alignItems: 'center', justifyContent: 'center' },
+  statLabel: { color: '#73847B', fontSize: 11, fontWeight: '600', flexShrink: 1 },
+  statIcon: { width: 30, height: 30, borderRadius: 11, backgroundColor: '#EEF3EE', alignItems: 'center', justifyContent: 'center' },
   statIconAccent: { backgroundColor: YELLOW },
-  statValue: { color: '#F3F3EF', fontSize: 20, fontWeight: '700', marginTop: 10 },
-  statValueAccent: { color: YELLOW },
-  goalCard: { backgroundColor: '#171815', borderRadius: 20, borderWidth: 1, borderColor: '#49401F', padding: 18, marginTop: 13, shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  statValue: { color: '#173B30', fontSize: 21, fontWeight: '800', marginTop: 10 },
+  statValueAccent: { color: '#315B41' },
+  goalCard: { backgroundColor: '#FFFFFF', borderRadius: 21, borderWidth: 1, borderColor: '#E3EAE4', padding: 19, marginTop: 14, shadowColor: '#173B30', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   goalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   goalTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  goalIcon: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#29271A', alignItems: 'center', justifyContent: 'center' },
-  goalTitle: { color: '#F3F3EF', fontSize: 13, fontWeight: '700' },
-  goalSubtitle: { color: '#85877F', fontSize: 10, marginTop: 3 },
-  goalPercent: { color: YELLOW, fontSize: 16, fontWeight: '800' },
-  progressTrack: { height: 8, borderRadius: 5, backgroundColor: '#30312B', marginTop: 17, overflow: 'hidden' },
+  goalIcon: { width: 36, height: 36, borderRadius: 13, backgroundColor: '#EAF2DE', alignItems: 'center', justifyContent: 'center' },
+  goalTitle: { color: '#193C30', fontSize: 14, fontWeight: '700' },
+  goalSubtitle: { color: '#728279', fontSize: 11, marginTop: 3 },
+  goalPercent: { color: '#31563F', fontSize: 16, fontWeight: '800' },
+  progressTrack: { height: 8, borderRadius: 5, backgroundColor: '#E8EEE7', marginTop: 17, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: YELLOW, borderRadius: 4 },
-  goalFootnote: { color: '#898B83', fontSize: 10, marginTop: 10 },
+  goalFootnote: { color: '#6F8177', fontSize: 11, marginTop: 10 },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 27, marginBottom: 13 },
-  sectionTitle: { color: '#F4F4EF', fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
-  textAction: { color: YELLOW, fontSize: 11, fontWeight: '700' },
+  sectionTitle: { color: '#173B30', fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
+  textAction: { color: '#326848', fontSize: 11, fontWeight: '800' },
   quickActions: { flexDirection: 'row', gap: 11 },
   quickActionsTablet: { flexDirection: 'column' },
-  actionButton: { flex: 1, minHeight: 62, borderRadius: 17, backgroundColor: '#171815', borderWidth: 1, borderColor: '#30312B', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 9 },
-  actionIconIncome: { width: 29, height: 29, borderRadius: 10, backgroundColor: YELLOW, alignItems: 'center', justifyContent: 'center' },
-  actionIconExpense: { width: 29, height: 29, borderRadius: 10, backgroundColor: '#272823', alignItems: 'center', justifyContent: 'center' },
-  actionLabel: { color: '#F0F0EB', fontSize: 10, fontWeight: '800', flexShrink: 1 },
-  actionHint: { color: '#85877F', fontSize: 9, marginTop: 3 },
-  listCard: { backgroundColor: '#151613', borderRadius: 18, borderWidth: 1, borderColor: '#272823', paddingHorizontal: 13 },
-  entryRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#282923' },
+  actionButton: { flex: 1, minHeight: 66, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E9E2', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 10, shadowColor: '#173B30', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  actionIconIncome: { width: 32, height: 32, borderRadius: 11, backgroundColor: YELLOW, alignItems: 'center', justifyContent: 'center' },
+  actionIconExpense: { width: 32, height: 32, borderRadius: 11, backgroundColor: '#CC604E', alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { color: '#193B30', fontSize: 11, fontWeight: '800', flexShrink: 1 },
+  actionHint: { color: '#78877E', fontSize: 10, marginTop: 3 },
+  listCard: { backgroundColor: '#FFFFFF', borderRadius: 19, borderWidth: 1, borderColor: '#E3EAE4', paddingHorizontal: 14, shadowColor: '#173B30', shadowOpacity: 0.04, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  entryRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#EEF1ED' },
   entryActions: { alignItems: 'flex-end', gap: 5, marginLeft: 8 },
   entryActionRow: { flexDirection: 'row', gap: 3 },
-  entryIconButton: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#242520', borderWidth: 1, borderColor: '#34352F', alignItems: 'center', justifyContent: 'center' },
+  entryIconButton: { width: 31, height: 31, borderRadius: 10, backgroundColor: '#F1F5F1', borderWidth: 1, borderColor: '#E1E8E2', alignItems: 'center', justifyContent: 'center' },
   entryGlyph: { width: 36, height: 36, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  incomeGlyph: { backgroundColor: '#1C2A20' },
-  expenseGlyph: { backgroundColor: '#2B201E' },
+  incomeGlyph: { backgroundColor: '#E3F3E9' },
+  expenseGlyph: { backgroundColor: '#F9E9E5' },
   entryDetails: { flex: 1, marginLeft: 11 },
-  entrySource: { color: '#ECECE7', fontSize: 12, fontWeight: '700' },
-  entryMeta: { color: '#777971', fontSize: 10, marginTop: 4 },
+  entrySource: { color: '#20382F', fontSize: 13, fontWeight: '700' },
+  entryMeta: { color: '#7B8981', fontSize: 10, marginTop: 4 },
   entryAmount: { fontSize: 12, fontWeight: '700' },
-  incomeText: { color: '#8DD7A1' },
-  expenseText: { color: '#F08D83' },
-  emptyCard: { alignItems: 'center', padding: 22, borderRadius: 18, backgroundColor: '#151613', borderWidth: 1, borderColor: '#272823' },
-  emptyIcon: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#29271A', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyTitle: { color: '#EDEDE8', fontSize: 13, fontWeight: '700' },
-  emptyCopy: { color: '#8B8D85', fontSize: 11, textAlign: 'center', lineHeight: 17, marginTop: 6, maxWidth: 260 },
-  privacyNote: { color: '#777971', fontSize: 10, textAlign: 'center', marginTop: 19, marginBottom: 5 },
-  bottomBar: { minHeight: 78, backgroundColor: '#10110F', borderTopWidth: 1, borderTopColor: '#2A2B25', alignItems: 'center', paddingTop: 7, paddingBottom: Platform.OS === 'ios' ? 16 : 8 },
+  incomeText: { color: '#16845D' },
+  expenseText: { color: '#C95142' },
+  emptyCard: { alignItems: 'center', padding: 24, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E3EAE4' },
+  emptyIcon: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#EAF2DE', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { color: '#193B30', fontSize: 14, fontWeight: '700' },
+  emptyCopy: { color: '#718178', fontSize: 12, textAlign: 'center', lineHeight: 18, marginTop: 7, maxWidth: 280 },
+  privacyNote: { color: '#73847B', fontSize: 10, textAlign: 'center', marginTop: 19, marginBottom: 5 },
+  bottomBar: { minHeight: 78, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E0E8E1', alignItems: 'center', paddingTop: 7, paddingBottom: Platform.OS === 'ios' ? 16 : 8 },
   bottomBarContent: { width: '100%', flexDirection: 'row', justifyContent: 'space-around' },
   bottomBarContentTablet: { maxWidth: 840 },
   tabButton: { alignItems: 'center', justifyContent: 'center', gap: 2, minWidth: 72 },
   tabIconWrap: { width: 52, height: 34, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  tabIconWrapActive: { backgroundColor: '#29271A' },
-  tabLabel: { color: '#777A74', fontSize: 9, fontWeight: '600' },
-  tabLabelActive: { color: YELLOW, fontWeight: '800' },
+  tabIconWrapActive: { backgroundColor: '#EAF2DE' },
+  tabLabel: { color: '#839087', fontSize: 10, fontWeight: '600' },
+  tabLabelActive: { color: '#173B30', fontWeight: '800' },
   pageHeading: { marginBottom: 21, paddingTop: 7 },
-  pageEyebrow: { color: YELLOW, fontSize: 9, fontWeight: '800', letterSpacing: 1.6 },
-  pageTitle: { color: '#F4F4EF', fontSize: 29, fontWeight: '800', letterSpacing: -0.7, marginTop: 7 },
-  pageDescription: { color: '#8E9088', fontSize: 12, lineHeight: 18, marginTop: 6 },
+  pageEyebrow: { color: '#4C7457', fontSize: 10, fontWeight: '800', letterSpacing: 1.7 },
+  pageTitle: { color: '#173B30', fontSize: 31, fontWeight: '800', letterSpacing: -0.9, marginTop: 7 },
+  pageDescription: { color: '#73847A', fontSize: 13, lineHeight: 19, marginTop: 6 },
   filterList: { gap: 8, paddingRight: 4, marginBottom: 13 },
-  filterChip: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 18, backgroundColor: '#171815', borderWidth: 1, borderColor: '#30312B' },
-  filterChipActive: { backgroundColor: '#302B16', borderColor: '#8A7110' },
-  filterChipText: { color: '#A3A49D', fontSize: 10, fontWeight: '700' },
-  filterChipTextActive: { color: YELLOW, fontWeight: '800' },
-  listSummary: { width: '100%', maxWidth: 900, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 18, borderRadius: 18, backgroundColor: '#171815', borderWidth: 1, borderColor: '#34352D', marginBottom: 16 },
-  summaryLabel: { color: '#8D8F87', fontSize: 10 },
-  summaryAmount: { fontSize: 14, fontWeight: '700', marginTop: 6 },
-  summaryDivider: { height: 31, width: 1, backgroundColor: '#30312B' },
-  journeyCard: { padding: 16, backgroundColor: '#171815', borderRadius: 19, borderWidth: 1, borderColor: '#35311F', marginBottom: 15 },
+  filterChip: { paddingHorizontal: 15, paddingVertical: 9, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E9E2' },
+  filterChipActive: { backgroundColor: '#EAF2DE', borderColor: '#BCD48E' },
+  filterChipText: { color: '#718178', fontSize: 11, fontWeight: '700' },
+  filterChipTextActive: { color: '#355B32', fontWeight: '800' },
+  listSummary: { width: '100%', maxWidth: 900, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 19, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 16, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  summaryLabel: { color: '#718178', fontSize: 10 },
+  summaryAmount: { fontSize: 15, fontWeight: '800', marginTop: 6 },
+  summaryDivider: { height: 32, width: 1, backgroundColor: '#E2EAE3' },
+  journeyCard: { padding: 17, backgroundColor: '#FFFFFF', borderRadius: 21, borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 15, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 11, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   journeyHeading: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 10 },
   journeyTitleGroup: { flex: 1 },
-  journeySessionRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', backgroundColor: '#10110F', borderWidth: 1, borderColor: '#30312B', borderRadius: 12, paddingLeft: 12, paddingRight: 7, marginBottom: 8 },
+  journeySessionRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', backgroundColor: '#F6F8F5', borderWidth: 1, borderColor: '#E5EBE5', borderRadius: 14, paddingLeft: 12, paddingRight: 7, marginBottom: 8 },
   journeySessionInfo: { flex: 1 },
-  journeySessionTitle: { color: '#EAEAE5', fontSize: 11, fontWeight: '700' },
-  journeySessionMeta: { color: '#92948C', fontSize: 10, marginTop: 4 },
+  journeySessionTitle: { color: '#233D32', fontSize: 12, fontWeight: '700' },
+  journeySessionMeta: { color: '#73847A', fontSize: 10, marginTop: 4 },
   journeySessionActions: { flexDirection: 'row', gap: 3 },
-  cancelEditButton: { height: 40, alignItems: 'center', justifyContent: 'center', marginTop: 8, borderRadius: 12, borderWidth: 1, borderColor: '#34352D' },
-  cancelEditText: { color: '#A3A49D', fontSize: 11, fontWeight: '700' },
-  reportCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 20, backgroundColor: '#171815', borderRadius: 21, borderWidth: 1, borderColor: '#34352D', marginBottom: 12, shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
-  reportMainLabel: { color: '#969890', fontSize: 11 },
-  reportMainValue: { color: YELLOW, fontSize: 26, fontWeight: '800', marginTop: 7, marginBottom: 16 },
-  reportLine: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: '#2B2C27' },
-  reportLabel: { color: '#92948C', fontSize: 11 },
-  reportValue: { color: '#E9E9E4', fontSize: 11, fontWeight: '700' },
-  chartSectionCaption: { color: '#85877F', fontSize: 10, marginTop: -4, marginBottom: 9 },
-  chartCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 18, backgroundColor: '#151613', borderRadius: 21, borderWidth: 1, borderColor: '#34352D', marginBottom: 13, shadowColor: '#000000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 3 },
+  cancelEditButton: { height: 42, alignItems: 'center', justifyContent: 'center', marginTop: 8, borderRadius: 13, borderWidth: 1, borderColor: '#DDE6DF' },
+  cancelEditText: { color: '#65796F', fontSize: 11, fontWeight: '700' },
+  reportCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 21, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 13, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
+  reportMainLabel: { color: '#718178', fontSize: 12 },
+  reportMainValue: { color: '#285B41', fontSize: 28, fontWeight: '800', marginTop: 7, marginBottom: 16 },
+  reportLine: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 12, marginTop: 2, borderTopWidth: 1, borderTopColor: '#E9EEE9' },
+  reportLabel: { color: '#718178', fontSize: 11 },
+  reportValue: { color: '#263F34', fontSize: 11, fontWeight: '700' },
+  chartSectionCaption: { color: '#718178', fontSize: 11, marginTop: -4, marginBottom: 9 },
+  chartCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 19, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 14, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
   chartLegend: { flexDirection: 'row', alignItems: 'center', gap: 17 },
   chartLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   chartLegendDot: { width: 7, height: 7, borderRadius: 4 },
-  incomeChartDot: { backgroundColor: '#8DD7A1' },
-  expenseChartDot: { backgroundColor: '#F08D83' },
-  chartLegendText: { color: '#A2A49C', fontSize: 9, fontWeight: '600' },
-  chartTapHint: { color: '#74766F', fontSize: 9, marginTop: 13 },
-  chartDetails: { backgroundColor: '#201F18', borderWidth: 1, borderColor: '#373323', borderRadius: 13, padding: 11, marginTop: 12 },
+  incomeChartDot: { backgroundColor: '#16845D' },
+  expenseChartDot: { backgroundColor: '#C95142' },
+  chartLegendText: { color: '#708177', fontSize: 10, fontWeight: '600' },
+  chartTapHint: { color: '#7C8B83', fontSize: 10, marginTop: 13 },
+  chartDetails: { backgroundColor: '#F0F6E5', borderWidth: 1, borderColor: '#DEEBC9', borderRadius: 14, padding: 12, marginTop: 12 },
   chartDetailsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  chartDetailsTitle: { color: '#F2F2ED', fontSize: 11, fontWeight: '800', textTransform: 'capitalize' },
-  chartDetailsProfit: { color: YELLOW, fontSize: 10, fontWeight: '800' },
+  chartDetailsTitle: { color: '#243E32', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  chartDetailsProfit: { color: '#315B3F', fontSize: 11, fontWeight: '800' },
   chartDetailsValues: { flexDirection: 'row', flexWrap: 'wrap', gap: 13, marginTop: 7 },
   chartDetailValue: { fontSize: 9, fontWeight: '700' },
   chartPlot: { height: 137, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', marginTop: 13 },
   chartColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 7 },
-  chartBars: { height: 111, width: '76%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, borderBottomWidth: 1, borderBottomColor: '#33342D' },
+  chartBars: { height: 111, width: '76%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, borderBottomWidth: 1, borderBottomColor: '#DDE6DF' },
   chartBar: { flex: 1, minWidth: 3, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  incomeChartBar: { backgroundColor: '#8DD7A1' },
-  expenseChartBar: { backgroundColor: '#F08D83' },
-  chartLabel: { color: '#8E9088', fontSize: 9, fontWeight: '600', textTransform: 'capitalize' },
-  chartLabelSelected: { color: YELLOW, fontWeight: '800' },
-  reportHint: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: 15, backgroundColor: '#201F18', marginTop: 10 },
-  reportHintText: { color: '#B3B4AC', fontSize: 11, lineHeight: 17, flex: 1 },
-  settingsCard: { width: '100%', maxWidth: 820, alignSelf: 'center', backgroundColor: '#191A16', borderRadius: 22, borderWidth: 1, borderColor: '#3A3B33', padding: 20, marginBottom: 15, shadowColor: '#000000', shadowOpacity: 0.2, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  incomeChartBar: { backgroundColor: '#16845D' },
+  expenseChartBar: { backgroundColor: '#C95142' },
+  chartLabel: { color: '#718178', fontSize: 10, fontWeight: '600', textTransform: 'capitalize' },
+  chartLabelSelected: { color: '#355B32', fontWeight: '800' },
+  reportHint: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 15, borderRadius: 16, backgroundColor: '#EAF2DE', marginTop: 11 },
+  reportHintText: { color: '#526D57', fontSize: 12, lineHeight: 18, flex: 1 },
+  settingsCard: { width: '100%', maxWidth: 820, alignSelf: 'center', backgroundColor: '#FFFFFF', borderRadius: 23, borderWidth: 1, borderColor: '#E1E9E2', padding: 20, marginBottom: 16, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 1 },
   settingsHeading: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
-  settingsTitle: { color: '#F4F4EF', fontSize: 14, fontWeight: '700' },
-  settingsDescription: { color: '#9A9C94', fontSize: 11, marginTop: 4 },
+  settingsTitle: { color: '#193B30', fontSize: 14, fontWeight: '700' },
+  settingsDescription: { color: '#75867D', fontSize: 11, marginTop: 4 },
   profilePhotoRow: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 5 },
   profilePhoto: { width: 82, height: 82, borderRadius: 41, borderWidth: 2, borderColor: YELLOW },
-  profilePhotoPlaceholder: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#29271A', borderWidth: 1, borderColor: '#51451E', alignItems: 'center', justifyContent: 'center' },
+  profilePhotoPlaceholder: { width: 82, height: 82, borderRadius: 41, backgroundColor: '#EAF2DE', borderWidth: 1, borderColor: '#D6E4C6', alignItems: 'center', justifyContent: 'center' },
   profilePhotoActions: { flex: 1, gap: 8 },
   photoButton: { height: 42, borderRadius: 13, backgroundColor: YELLOW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  photoButtonText: { color: '#11120F', fontSize: 11, fontWeight: '800' },
-  removePhotoButton: { height: 34, borderRadius: 11, borderWidth: 1, borderColor: '#4A332F', alignItems: 'center', justifyContent: 'center' },
-  removePhotoText: { color: '#F08D83', fontSize: 10, fontWeight: '700' },
-  inputLabel: { color: '#969890', fontSize: 9, fontWeight: '800', letterSpacing: 1.1, marginTop: 15, marginBottom: 8 },
-  profileInput: { height: 49, borderRadius: 13, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#33342D', paddingHorizontal: 13, color: '#F5F5EF', fontSize: 13, fontWeight: '600' },
+  photoButtonText: { color: '#173B30', fontSize: 11, fontWeight: '800' },
+  removePhotoButton: { height: 34, borderRadius: 11, borderWidth: 1, borderColor: '#F0D8D2', alignItems: 'center', justifyContent: 'center' },
+  removePhotoText: { color: '#C95142', fontSize: 10, fontWeight: '700' },
+  inputLabel: { color: '#718178', fontSize: 10, fontWeight: '800', letterSpacing: 1.1, marginTop: 15, marginBottom: 8 },
+  profileInput: { height: 50, borderRadius: 14, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#DDE6DF', paddingHorizontal: 14, color: '#193B30', fontSize: 14, fontWeight: '600' },
   fuelOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  fuelOption: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 18, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#30312B' },
-  fuelOptionActive: { backgroundColor: '#302B16', borderColor: '#8A7110' },
-  fuelOptionText: { color: '#A3A49D', fontSize: 10, fontWeight: '600' },
-  fuelOptionTextActive: { color: YELLOW, fontWeight: '800' },
-  moneyInputWrap: { height: 49, borderRadius: 13, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#33342D', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13 },
-  currencyPrefix: { color: YELLOW, fontSize: 14, fontWeight: '700', marginRight: 9 },
-  moneyInput: { flex: 1, color: '#F5F5EF', fontSize: 15, fontWeight: '600' },
-  saveGoalButton: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: YELLOW, marginTop: 13 },
-  saveGoalText: { color: '#11120F', fontSize: 12, fontWeight: '800' },
+  fuelOption: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, backgroundColor: '#F7F9F6', borderWidth: 1, borderColor: '#E0E8E1' },
+  fuelOptionActive: { backgroundColor: '#EAF2DE', borderColor: '#BDD58F' },
+  fuelOptionText: { color: '#65776D', fontSize: 11, fontWeight: '600' },
+  fuelOptionTextActive: { color: '#355B32', fontWeight: '800' },
+  moneyInputWrap: { height: 50, borderRadius: 14, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#DDE6DF', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14 },
+  currencyPrefix: { color: '#315B41', fontSize: 14, fontWeight: '800', marginRight: 9 },
+  moneyInput: { flex: 1, color: '#193B30', fontSize: 16, fontWeight: '700' },
+  saveGoalButton: { height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: YELLOW, marginTop: 14 },
+  saveGoalText: { color: '#173B30', fontSize: 12, fontWeight: '800' },
   workInputGrid: { flexDirection: 'row', gap: 10 },
   workInputWrap: { flex: 1 },
-  workInput: { height: 49, borderRadius: 13, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#33342D', paddingHorizontal: 13, color: '#F5F5EF', fontSize: 15, fontWeight: '600' },
+  workInput: { height: 50, borderRadius: 14, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#DDE6DF', paddingHorizontal: 14, color: '#193B30', fontSize: 15, fontWeight: '600' },
   exportGrid: { flexDirection: 'row', gap: 10 },
-  exportButton: { flex: 1, height: 48, borderRadius: 13, backgroundColor: '#282923', borderWidth: 1, borderColor: '#3A3B34', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  exportButtonText: { color: '#F2F2ED', fontSize: 10, fontWeight: '700' },
-  settingsFootnote: { flexDirection: 'row', gap: 9, padding: 14, backgroundColor: '#151613', borderRadius: 15, marginTop: 14 },
-  settingsFootnoteText: { color: '#92948C', fontSize: 10, lineHeight: 16, flex: 1 },
-  versionText: { color: '#666861', textAlign: 'center', fontSize: 9, letterSpacing: 1.2, marginTop: 28 },
+  exportButton: { flex: 1, height: 50, borderRadius: 14, backgroundColor: '#F2F6F0', borderWidth: 1, borderColor: '#DCE6DD', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  exportButtonText: { color: '#315743', fontSize: 11, fontWeight: '700' },
+  settingsFootnote: { flexDirection: 'row', gap: 9, padding: 15, backgroundColor: '#E9F0E7', borderRadius: 16, marginTop: 14 },
+  settingsFootnoteText: { color: '#65786D', fontSize: 11, lineHeight: 17, flex: 1 },
+  versionText: { color: '#87958D', textAlign: 'center', fontSize: 10, letterSpacing: 1.2, marginTop: 28 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.68)', justifyContent: 'flex-end' },
   modalDismissArea: { flex: 1 },
-  modalSheet: { backgroundColor: '#171815', borderTopLeftRadius: 27, borderTopRightRadius: 27, paddingHorizontal: 21, paddingTop: 10, paddingBottom: Platform.OS === 'ios' ? 34 : 24, borderWidth: 1, borderColor: '#32332D' },
-  modalHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#4A4B44', alignSelf: 'center', marginBottom: 19 },
+  modalSheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 27, borderTopRightRadius: 27, paddingHorizontal: 21, paddingTop: 10, paddingBottom: Platform.OS === 'ios' ? 34 : 24, borderWidth: 1, borderColor: '#E1E9E2' },
+  modalHandle: { width: 38, height: 4, borderRadius: 2, backgroundColor: '#CFDAD1', alignSelf: 'center', marginBottom: 19 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 17 },
-  modalEyebrow: { color: YELLOW, fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
-  modalTitle: { color: '#F4F4EF', fontSize: 21, fontWeight: '800', marginTop: 5 },
-  closeButton: { width: 34, height: 34, borderRadius: 12, backgroundColor: '#272823', alignItems: 'center', justifyContent: 'center' },
-  typeSwitch: { flexDirection: 'row', backgroundColor: '#10110F', borderRadius: 13, padding: 4, marginBottom: 4 },
+  modalEyebrow: { color: '#4C7457', fontSize: 9, fontWeight: '800', letterSpacing: 1.5 },
+  modalTitle: { color: '#173B30', fontSize: 22, fontWeight: '800', marginTop: 5 },
+  closeButton: { width: 36, height: 36, borderRadius: 12, backgroundColor: '#F0F4F0', alignItems: 'center', justifyContent: 'center' },
+  typeSwitch: { flexDirection: 'row', backgroundColor: '#F1F5F1', borderRadius: 14, padding: 4, marginBottom: 4 },
   typeOption: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 36, borderRadius: 10 },
-  typeOptionActiveIncome: { backgroundColor: '#293124' },
-  typeOptionActiveExpense: { backgroundColor: '#302321' },
-  typeOptionText: { color: '#898B83', fontSize: 11, fontWeight: '700' },
-  typeTextActiveIncome: { color: '#91D7A2' },
-  typeTextActiveExpense: { color: '#F18C83' },
-  amountInputWrap: { height: 57, flexDirection: 'row', alignItems: 'center', backgroundColor: '#10110F', borderRadius: 14, borderWidth: 1, borderColor: '#34352E', paddingHorizontal: 14 },
-  amountPrefix: { color: YELLOW, fontSize: 15, fontWeight: '800', marginRight: 10 },
-  amountInput: { flex: 1, color: '#F4F4EF', fontSize: 22, fontWeight: '700' },
+  typeOptionActiveIncome: { backgroundColor: '#E3F3E9' },
+  typeOptionActiveExpense: { backgroundColor: '#F9E9E5' },
+  typeOptionText: { color: '#718178', fontSize: 11, fontWeight: '700' },
+  typeTextActiveIncome: { color: '#16845D' },
+  typeTextActiveExpense: { color: '#C95142' },
+  amountInputWrap: { height: 58, flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAF7', borderRadius: 15, borderWidth: 1, borderColor: '#DDE6DF', paddingHorizontal: 14 },
+  amountPrefix: { color: '#315B41', fontSize: 15, fontWeight: '800', marginRight: 10 },
+  amountInput: { flex: 1, color: '#193B30', fontSize: 23, fontWeight: '700' },
   sourceList: { gap: 8, paddingRight: 4 },
-  sourceChip: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 20, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#30312B' },
-  sourceChipActive: { backgroundColor: '#302B16', borderColor: '#8A7110' },
-  sourceChipText: { color: '#A3A49D', fontSize: 10, fontWeight: '600' },
-  sourceChipTextActive: { color: YELLOW },
-  optionalLabel: { color: '#686A63', fontWeight: '500' },
-  noteInput: { height: 46, borderRadius: 13, backgroundColor: '#10110F', borderWidth: 1, borderColor: '#30312B', paddingHorizontal: 13, color: '#F2F2ED', fontSize: 12 },
-  submitButton: { height: 50, borderRadius: 14, backgroundColor: YELLOW, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-  submitButtonExpense: { backgroundColor: '#F2F2ED' },
+  sourceChip: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 20, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#E0E8E1' },
+  sourceChipActive: { backgroundColor: '#EAF2DE', borderColor: '#BDD58F' },
+  sourceChipText: { color: '#65776D', fontSize: 11, fontWeight: '600' },
+  sourceChipTextActive: { color: '#355B32' },
+  optionalLabel: { color: '#819087', fontWeight: '500' },
+  noteInput: { height: 47, borderRadius: 14, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#E0E8E1', paddingHorizontal: 14, color: '#193B30', fontSize: 13 },
+  submitButton: { height: 52, borderRadius: 15, backgroundColor: YELLOW, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  submitButtonExpense: { backgroundColor: '#F9E9E5' },
   submitButtonDisabled: { opacity: 0.7 },
-  submitButtonText: { color: '#11120F', fontSize: 12, fontWeight: '800' },
+  submitButtonText: { color: '#173B30', fontSize: 12, fontWeight: '800' },
 });
