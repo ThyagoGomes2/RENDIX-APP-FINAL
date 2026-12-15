@@ -1257,8 +1257,7 @@ export default function App() {
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Total recebido</Text><Text style={styles.reportValue}>{currency(sumEntries(weekEntries, 'income'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Total gasto</Text><Text style={styles.reportValue}>{currency(sumEntries(weekEntries, 'expense'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Jornada registrada</Text><Text style={styles.reportValue}>{hoursWeek.toLocaleString('pt-BR')} h · {kilometersWeek.toLocaleString('pt-BR')} km</Text></View>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro médio por hora</Text><Text style={styles.reportValue}>{hoursWeek > 0 ? currency((sumEntries(weekEntries, 'income') - sumEntries(weekEntries, 'expense')) / hoursWeek) : 'Registre as horas'}</Text></View>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersWeek > 0 ? currency(sumEntries(weekEntries, 'expense') / kilometersWeek) : 'Registre os km'}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Ganhos por hora</Text><Text style={styles.reportValue}>{hoursWeek > 0 ? currency(sumEntries(weekEntries, 'income') / hoursWeek) : 'Registre as horas'}</Text></View>
       </View>
       <SectionTitle title="Visão mensal" />
       <View style={styles.reportCard}>
@@ -1267,8 +1266,7 @@ export default function App() {
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Faturamento</Text><Text style={styles.reportValue}>{currency(sumEntries(monthEntries, 'income'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas</Text><Text style={styles.reportValue}>{currency(sumEntries(monthEntries, 'expense'))}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Jornada registrada</Text><Text style={styles.reportValue}>{hoursMonth.toLocaleString('pt-BR')} h · {kilometersMonth.toLocaleString('pt-BR')} km</Text></View>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro médio por hora</Text><Text style={styles.reportValue}>{hoursMonth > 0 ? currency((sumEntries(monthEntries, 'income') - sumEntries(monthEntries, 'expense')) / hoursMonth) : 'Registre as horas'}</Text></View>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersMonth > 0 ? currency(sumEntries(monthEntries, 'expense') / kilometersMonth) : 'Registre os km'}</Text></View>
+        <View style={styles.reportLine}><Text style={styles.reportLabel}>Ganhos por hora</Text><Text style={styles.reportValue}>{hoursMonth > 0 ? currency(sumEntries(monthEntries, 'income') / hoursMonth) : 'Registre as horas'}</Text></View>
       </View>
       <Text style={styles.chartSectionCaption}>Ganhos, despesas e jornadas por semana trabalhada no mês</Text>
       <ActivityChart
