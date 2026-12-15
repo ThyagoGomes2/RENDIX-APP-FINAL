@@ -4,7 +4,7 @@ Aplicativo de controle financeiro para motoristas de aplicativo, desenvolvido co
 
 ## Aplicativo publicado
 
-[Abrir o RENDIX](https://thyagozanela.github.io/RENDIX-app-copia/)
+[Abrir o RENDIX](https://thyagogomes2.github.io/RENDIX-APP-FINAL/)
 
 ## Executar localmente
 
