@@ -35,9 +35,9 @@ jobs:
           path: gh-pages
       - name: Publish web app
         run: |
-          rsync -a --delete --exclude=.git mobile/dist/ gh-pages/
-          touch gh-pages/.nojekyll
-          cd gh-pages
+          rsync -a --delete --exclude=.git dist/ ../gh-pages/
+          touch ../gh-pages/.nojekyll
+          cd ../gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add --all
