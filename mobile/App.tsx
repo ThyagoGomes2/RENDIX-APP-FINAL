@@ -241,30 +241,6 @@ function CalendarPicker({
   );
 }
 
-function StatCard({
-  label,
-  value,
-  icon,
-  accent = false,
-}: {
-  label: string;
-  value: string;
-  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-  accent?: boolean;
-}) {
-  return (
-    <View style={styles.statCard}>
-      <View style={styles.statTop}>
-        <Text style={styles.statLabel}>{label}</Text>
-        <View style={[styles.statIcon, accent && styles.statIconAccent]}>
-          <Icon name={icon} size={17} color={accent ? '#173B30' : '#71837A'} />
-        </View>
-      </View>
-      <Text style={[styles.statValue, accent && styles.statValueAccent]}>{value}</Text>
-    </View>
-  );
-}
-
 function SectionTitle({ title, action }: { title: string; action?: () => void }) {
   return (
     <View style={styles.sectionTitleRow}>
@@ -279,8 +255,7 @@ function SectionTitle({ title, action }: { title: string; action?: () => void })
 }
 
 function ActivityChart({ data, hint }: { data: ChartPoint[]; hint: string }) {
-  const [selectedPointKey, setSelectedPointKey] = useState<string | null>(null);
-  const selectedPoint = data.find((point) => point.key === selectedPointKey) ?? null;
+  const [selectedPoint, setSelectedPoint] = useState<ChartPoint | null>(null);
   const maxValue = Math.max(1, ...data.flatMap((point) => [point.income, point.expenses]));
 
   return (
@@ -304,21 +279,36 @@ function ActivityChart({ data, hint }: { data: ChartPoint[]; hint: string }) {
             </Text>
           </View>
           <View style={styles.chartDetailsValues}>
-            <Text style={[styles.chartDetailValue, styles.incomeText]}>Ganhos {currency(selectedPoint.income)}</Text>
-            <Text style={[styles.chartDetailValue, styles.expenseText]}>Despesas {currency(selectedPoint.expenses)}</Text>
-            <Text style={styles.chartDetailValue}>Horas {selectedPoint.hours.toLocaleString('pt-BR')} h</Text>
-            <Text style={styles.chartDetailValue}>Quilômetros {selectedPoint.kilometers.toLocaleString('pt-BR')} km</Text>
+            <View style={styles.chartDetailMetric}>
+              <Text style={styles.chartDetailLabel}>Ganhos</Text>
+              <Text style={[styles.chartDetailValue, styles.incomeText]}>{currency(selectedPoint.income)}</Text>
+            </View>
+            <View style={styles.chartDetailMetric}>
+              <Text style={styles.chartDetailLabel}>Despesas</Text>
+              <Text style={[styles.chartDetailValue, styles.expenseText]}>{currency(selectedPoint.expenses)}</Text>
+            </View>
+            <View style={styles.chartDetailMetric}>
+              <Text style={styles.chartDetailLabel}>Horas trabalhadas</Text>
+              <Text style={styles.chartDetailValue}>{selectedPoint.hours.toLocaleString('pt-BR')} h</Text>
+            </View>
+            <View style={styles.chartDetailMetric}>
+              <Text style={styles.chartDetailLabel}>Quilômetros</Text>
+              <Text style={styles.chartDetailValue}>{selectedPoint.kilometers.toLocaleString('pt-BR')} km</Text>
+            </View>
           </View>
         </View>
       ) : (
         <Text style={styles.chartTapHint}>{hint}</Text>
       )}
       <View style={styles.chartPlot}>
+        <View style={styles.chartGrid} pointerEvents="none">
+          {[0, 1, 2, 3].map((line) => <View key={line} style={styles.chartGridLine} />)}
+        </View>
         {data.map((point) => (
           <Pressable
             key={point.key}
             style={[styles.chartColumn, selectedPoint?.key === point.key && styles.chartColumnSelected]}
-            onPress={() => setSelectedPointKey(point.key)}
+            onPress={() => setSelectedPoint({ ...point })}
             accessibilityRole="button"
             accessibilityLabel={`Ver valores de ${point.detailLabel}`}
             accessibilityState={{ selected: selectedPoint?.key === point.key }}
@@ -329,7 +319,7 @@ function ActivityChart({ data, hint }: { data: ChartPoint[]; hint: string }) {
                   styles.chartBar,
                   styles.incomeChartBar,
                   selectedPoint && selectedPoint.key !== point.key && styles.chartBarUnselected,
-                  { height: `${Math.max((point.income / maxValue) * 100, point.income > 0 ? 6 : 2)}%` },
+                  { height: `${point.income > 0 ? Math.max((point.income / maxValue) * 100, 6) : 0}%` },
                 ]}
               />
               <View
@@ -337,7 +327,7 @@ function ActivityChart({ data, hint }: { data: ChartPoint[]; hint: string }) {
                   styles.chartBar,
                   styles.expenseChartBar,
                   selectedPoint && selectedPoint.key !== point.key && styles.chartBarUnselected,
-                  { height: `${Math.max((point.expenses / maxValue) * 100, point.expenses > 0 ? 6 : 2)}%` },
+                  { height: `${point.expenses > 0 ? Math.max((point.expenses / maxValue) * 100, 6) : 0}%` },
                 ]}
               />
             </View>
@@ -887,8 +877,16 @@ export default function App() {
   const currentWeek: ChartPoint[] = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(weekStart);
     date.setDate(date.getDate() + index);
-    const dayEntries = weekEntries.filter((entry) => isSameLocalDay(new Date(entry.createdAt), date));
-    const dayWorkLogs = weekWorkLogs.filter((log) => isSameLocalDay(new Date(log.date), date));
+    const nextDate = new Date(date);
+    nextDate.setDate(nextDate.getDate() + 1);
+    const dayEntries = weekEntries.filter((entry) => {
+      const createdAt = new Date(entry.createdAt);
+      return createdAt >= date && createdAt < nextDate;
+    });
+    const dayWorkLogs = weekWorkLogs.filter((log) => {
+      const loggedAt = new Date(log.date);
+      return loggedAt >= date && loggedAt < nextDate;
+    });
     return {
       key: String(date.getTime()),
       label: date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
@@ -1038,11 +1036,6 @@ export default function App() {
               </View>
             </View>
           </View>
-          <View style={styles.statsGrid}>
-            <StatCard label="Horas trabalhadas" value={`${hoursToday.toLocaleString('pt-BR')} h`} icon="clock-outline" />
-            <StatCard label="Quilômetros" value={`${kilometersToday.toLocaleString('pt-BR')} km`} icon="map-marker-distance" />
-          </View>
-
           <View style={styles.goalCard}>
             <View style={styles.goalHeader}>
               <View style={styles.goalTitleGroup}>
@@ -1630,14 +1623,6 @@ const styles = StyleSheet.create({
   expenseBreakdownIcon: { backgroundColor: '#64443E' },
   heroSmallLabel: { color: '#C1D0C7', fontSize: 10 },
   heroSmallValue: { color: '#FFFFFF', fontSize: 13, fontWeight: '700', marginTop: 4 },
-  statsGrid: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  statCard: { flex: 1, padding: 16, minHeight: 100, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2EAE3', shadowColor: '#173B30', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 2 },
-  statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statLabel: { color: '#73847B', fontSize: 11, fontWeight: '600', flexShrink: 1 },
-  statIcon: { width: 30, height: 30, borderRadius: 11, backgroundColor: '#EEF3EE', alignItems: 'center', justifyContent: 'center' },
-  statIconAccent: { backgroundColor: YELLOW },
-  statValue: { color: '#173B30', fontSize: 21, fontWeight: '800', marginTop: 10 },
-  statValueAccent: { color: '#315B41' },
   goalCard: { backgroundColor: '#FFFFFF', borderRadius: 21, borderWidth: 1, borderColor: '#E3EAE4', padding: 19, marginTop: 14, shadowColor: '#173B30', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   goalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   goalTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -1738,24 +1723,28 @@ const styles = StyleSheet.create({
   reportValue: { color: '#263F34', fontSize: 11, fontWeight: '700' },
   chartSectionCaption: { color: '#718178', fontSize: 11, marginTop: -4, marginBottom: 9 },
   chartCard: { width: '100%', maxWidth: 1000, alignSelf: 'center', padding: 19, backgroundColor: '#FFFFFF', borderRadius: 22, borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 14, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 1 },
-  chartLegend: { flexDirection: 'row', alignItems: 'center', gap: 17 },
-  chartLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  chartLegendDot: { width: 7, height: 7, borderRadius: 4 },
+  chartLegend: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  chartLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 12, backgroundColor: '#F5F8F5' },
+  chartLegendDot: { width: 8, height: 8, borderRadius: 4 },
   incomeChartDot: { backgroundColor: '#16845D' },
   expenseChartDot: { backgroundColor: '#C95142' },
   chartLegendText: { color: '#708177', fontSize: 10, fontWeight: '600' },
   chartTapHint: { color: '#7C8B83', fontSize: 10, marginTop: 13 },
-  chartDetails: { backgroundColor: '#F0F6E5', borderWidth: 1, borderColor: '#DEEBC9', borderRadius: 14, padding: 12, marginTop: 12 },
+  chartDetails: { backgroundColor: '#F4F8ED', borderWidth: 1, borderColor: '#DFE9D1', borderRadius: 16, padding: 13, marginTop: 12 },
   chartDetailsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   chartDetailsTitle: { flex: 1, color: '#243E32', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
   chartDetailsProfit: { color: '#315B3F', fontSize: 11, fontWeight: '800' },
-  chartDetailsValues: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 13, rowGap: 8, marginTop: 9 },
-  chartDetailValue: { color: '#52665A', fontSize: 10, fontWeight: '700' },
-  chartPlot: { height: 137, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', marginTop: 13 },
-  chartColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 7 },
+  chartDetailsValues: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 11 },
+  chartDetailMetric: { width: '48%', minWidth: 120, padding: 9, borderRadius: 11, backgroundColor: '#FFFFFF' },
+  chartDetailLabel: { color: '#78877E', fontSize: 9, fontWeight: '700', marginBottom: 4 },
+  chartDetailValue: { color: '#52665A', fontSize: 12, fontWeight: '800' },
+  chartPlot: { position: 'relative', height: 145, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', marginTop: 13 },
+  chartGrid: { position: 'absolute', top: 0, left: 0, right: 0, height: 111, justifyContent: 'space-between' },
+  chartGridLine: { height: 1, backgroundColor: '#EDF1EC' },
+  chartColumn: { zIndex: 1, flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 7 },
   chartColumnSelected: { backgroundColor: '#F1F6E9', borderRadius: 13 },
-  chartBars: { height: 111, width: '76%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, borderBottomWidth: 1, borderBottomColor: '#DDE6DF' },
-  chartBar: { flex: 1, minWidth: 3, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  chartBars: { height: 111, width: '76%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 4, borderBottomWidth: 1, borderBottomColor: '#DDE6DF' },
+  chartBar: { flex: 1, minWidth: 4, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   chartBarUnselected: { opacity: 0.38 },
   incomeChartBar: { backgroundColor: '#16845D' },
   expenseChartBar: { backgroundColor: '#C95142' },
