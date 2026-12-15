@@ -114,6 +114,8 @@ const isSameLocalDay = (first: Date, second: Date) =>
   && first.getMonth() === second.getMonth()
   && first.getDate() === second.getDate();
 
+const createRecordId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 const getWeekStart = (date: Date) => {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
@@ -355,7 +357,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [entryFilter, setEntryFilter] = useState<EntryFilter>('today');
   const [selectedEntryDate, setSelectedEntryDate] = useState(formatDateInput(new Date()));
-  const [calendarTarget, setCalendarTarget] = useState<'filter' | 'entry' | null>(null);
+  const [calendarTarget, setCalendarTarget] = useState<'filter' | 'entry' | 'worklog' | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [entryType, setEntryType] = useState<EntryType>('income');
   const [amount, setAmount] = useState('');
@@ -367,6 +369,7 @@ export default function App() {
   const [goalInput, setGoalInput] = useState('300');
   const [workHoursInput, setWorkHoursInput] = useState('');
   const [kilometersInput, setKilometersInput] = useState('');
+  const [workLogDate, setWorkLogDate] = useState(formatDateInput(new Date()));
   const [editingWorkLogId, setEditingWorkLogId] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [screenTransition] = useState(() => new Animated.Value(0));
@@ -466,7 +469,8 @@ export default function App() {
   }, []);
 
   const now = new Date();
-  const todayKey = now.toDateString();
+  const weekStart = getWeekStart(now);
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   const todayEntries = entries.filter((entry) => isSameLocalDay(new Date(entry.createdAt), now));
   const entryFilterLabels: Record<EntryFilter, string> = {
     today: 'Hoje',
@@ -476,15 +480,42 @@ export default function App() {
     all: 'Todos',
   };
   const selectedDate = parseDateInput(selectedEntryDate);
-  const openCalendar = (target: 'filter' | 'entry') => {
+  const filteredWorkLogs = workLogs
+    .filter((log) => {
+      const date = new Date(log.date);
+      if (entryFilter === 'today') return isSameLocalDay(date, now);
+      if (entryFilter === 'week') return date >= weekStart && date < endOfToday;
+      if (entryFilter === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      if (entryFilter === 'date') return selectedDate !== null && isSameLocalDay(date, selectedDate);
+      return true;
+    })
+    .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
+  const filteredWorkHours = filteredWorkLogs.reduce((sum, log) => sum + log.hours, 0);
+  const filteredWorkKilometers = filteredWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
+  const journeyTitle = entryFilter === 'today'
+    ? 'Jornada de hoje'
+    : entryFilter === 'date'
+      ? `Jornada · ${selectedEntryDate}`
+      : entryFilter === 'all'
+        ? 'Jornadas · todos os dias'
+        : `Jornada · ${entryFilterLabels[entryFilter].toLowerCase()}`;
+  const openCalendar = (target: 'filter' | 'entry' | 'worklog') => {
     Keyboard.dismiss();
     setCalendarTarget(target);
+  };
+  const changeEntryFilter = (filter: EntryFilter) => {
+    setEntryFilter(filter);
+    if (!editingWorkLogId) {
+      setWorkLogDate(filter === 'date' && selectedDate
+        ? formatDateInput(selectedDate)
+        : formatDateInput(new Date()));
+    }
   };
   const filteredEntries = entries
     .filter((entry) => {
       const date = new Date(entry.createdAt);
       if (entryFilter === 'today') return isSameLocalDay(date, now);
-      if (entryFilter === 'week') return date >= getWeekStart(now) && date <= now;
+      if (entryFilter === 'week') return date >= weekStart && date < endOfToday;
       if (entryFilter === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
       if (entryFilter === 'date') return selectedDate !== null && isSameLocalDay(date, selectedDate);
       return true;
@@ -499,7 +530,7 @@ export default function App() {
   const incomeToday = todayEntries.filter((entry) => entry.type === 'income').reduce((sum, entry) => sum + entry.amount, 0);
   const expensesToday = todayEntries.filter((entry) => entry.type === 'expense').reduce((sum, entry) => sum + entry.amount, 0);
   const totals = { income: incomeToday, expenses: expensesToday, profit: incomeToday - expensesToday };
-  const todayWorkLogs = workLogs.filter((log) => new Date(log.date).toDateString() === todayKey);
+  const todayWorkLogs = workLogs.filter((log) => isSameLocalDay(new Date(log.date), now));
   const hoursToday = todayWorkLogs.reduce((sum, log) => sum + log.hours, 0);
   const kilometersToday = todayWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
   const goalProgress = goal > 0 ? Math.min(totals.profit / goal, 1) : 0;
@@ -547,7 +578,7 @@ export default function App() {
         : entry);
     } else {
       const newEntry: Entry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: createRecordId(),
         type: entryType,
         amount: normalizedAmount,
         source,
@@ -642,9 +673,14 @@ export default function App() {
       showAlert('Dados inválidos', 'Informe horas entre 0 e 24 e quilômetros entre 0 e 2.500. Pelo menos um dos valores deve ser maior que zero.');
       return;
     }
+    const parsedDate = parseDateInput(workLogDate, currentLog ? new Date(currentLog.date) : new Date());
+    if (!parsedDate) {
+      showAlert('Data inválida', 'Escolha uma data válida para a jornada.');
+      return;
+    }
     const updatedLog: WorkLog = {
-      id: existingIndex >= 0 ? workLogs[existingIndex].id : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      date: existingIndex >= 0 ? workLogs[existingIndex].date : new Date().toISOString(),
+      id: existingIndex >= 0 ? workLogs[existingIndex].id : createRecordId(),
+      date: parsedDate.toISOString(),
       hours: parsedHours,
       kilometers: parsedKilometers,
     };
@@ -657,6 +693,9 @@ export default function App() {
       setWorkHoursInput('');
       setKilometersInput('');
       setEditingWorkLogId(null);
+      setWorkLogDate(entryFilter === 'date' && selectedDate
+        ? formatDateInput(selectedDate)
+        : formatDateInput(new Date()));
       showAlert(existingIndex >= 0 ? 'Jornada atualizada' : 'Jornada adicionada', 'Horas e quilômetros foram salvos.');
     } catch {
       showAlert('Não foi possível salvar', 'Tente novamente.');
@@ -665,12 +704,16 @@ export default function App() {
 
   const editWorkLog = (log: WorkLog) => {
     setEditingWorkLogId(log.id);
+    setWorkLogDate(formatDateInput(new Date(log.date)));
     setWorkHoursInput(String(log.hours).replace('.', ','));
     setKilometersInput(String(log.kilometers).replace('.', ','));
   };
 
   const cancelWorkLogEdit = () => {
     setEditingWorkLogId(null);
+    setWorkLogDate(entryFilter === 'date' && selectedDate
+      ? formatDateInput(selectedDate)
+      : formatDateInput(new Date()));
     setWorkHoursInput('');
     setKilometersInput('');
   };
@@ -797,10 +840,9 @@ export default function App() {
     });
   };
 
-  const weekStart = getWeekStart(now);
   const weekEntries = entries.filter((entry) => {
     const date = new Date(entry.createdAt);
-    return date >= weekStart && date <= now;
+    return date >= weekStart && date < endOfToday;
   });
   const monthEntries = entries.filter((entry) => {
     const date = new Date(entry.createdAt);
@@ -808,7 +850,7 @@ export default function App() {
   });
   const weekWorkLogs = workLogs.filter((log) => {
     const date = new Date(log.date);
-    return date >= weekStart && date <= now;
+    return date >= weekStart && date < endOfToday;
   });
   const monthWorkLogs = workLogs.filter((log) => {
     const date = new Date(log.date);
@@ -1016,7 +1058,7 @@ export default function App() {
           <Pressable
             key={filter}
             style={[styles.filterChip, entryFilter === filter && styles.filterChipActive]}
-            onPress={() => setEntryFilter(filter)}
+            onPress={() => changeEntryFilter(filter)}
             accessibilityRole="button"
             accessibilityState={{ selected: entryFilter === filter }}
           >
@@ -1050,14 +1092,18 @@ export default function App() {
         <View style={styles.journeyHeading}>
           <View style={styles.goalIcon}><Icon name="steering" size={18} color="#315B41" /></View>
           <View style={styles.journeyTitleGroup}>
-            <Text style={styles.settingsTitle}>Jornada de hoje</Text>
-            <Text style={styles.settingsDescription}>{hoursToday.toLocaleString('pt-BR')} h · {kilometersToday.toLocaleString('pt-BR')} km registrados</Text>
+            <Text style={styles.settingsTitle}>{journeyTitle}</Text>
+            <Text style={styles.settingsDescription}>
+              {filteredWorkHours.toLocaleString('pt-BR')} h · {filteredWorkKilometers.toLocaleString('pt-BR')} km registrados
+            </Text>
           </View>
         </View>
-        {todayWorkLogs.map((log, index) => (
+        {filteredWorkLogs.map((log, index) => (
           <View key={log.id} style={styles.journeySessionRow}>
             <View style={styles.journeySessionInfo}>
-              <Text style={styles.journeySessionTitle}>Jornada {index + 1}</Text>
+              <Text style={styles.journeySessionTitle}>
+                Jornada {index + 1} · {new Date(log.date).toLocaleDateString('pt-BR')}
+              </Text>
               <Text style={styles.journeySessionMeta}>
                 {log.hours.toLocaleString('pt-BR')} h · {log.kilometers.toLocaleString('pt-BR')} km
               </Text>
@@ -1082,6 +1128,17 @@ export default function App() {
             </View>
           </View>
         ))}
+        <Text style={styles.inputLabel}>DATA DA JORNADA</Text>
+        <Pressable
+          style={styles.datePickerButton}
+          onPress={() => openCalendar('worklog')}
+          accessibilityRole="button"
+          accessibilityLabel={`Data da jornada: ${workLogDate}`}
+        >
+          <Icon name="calendar-month-outline" size={18} color="#315B41" />
+          <Text style={styles.datePickerText}>{workLogDate}</Text>
+          <Icon name="chevron-down" size={18} color="#718178" />
+        </Pressable>
         <View style={styles.workInputGrid}>
           <View style={styles.workInputWrap}>
             <Text style={styles.inputLabel}>HORAS</Text>
@@ -1459,12 +1516,22 @@ export default function App() {
       <CalendarPicker
         key={calendarTarget ?? 'closed'}
         visible={calendarTarget !== null}
-        initialDate={calendarTarget === 'filter' ? selectedDate ?? new Date() : parseDateInput(entryDate) ?? new Date()}
+        initialDate={
+          calendarTarget === 'filter'
+            ? selectedDate ?? new Date()
+            : calendarTarget === 'entry'
+              ? parseDateInput(entryDate) ?? new Date()
+              : parseDateInput(workLogDate) ?? new Date()
+        }
         onClose={() => setCalendarTarget(null)}
         onSelect={(date) => {
           const formattedDate = formatDateInput(date);
-          if (calendarTarget === 'filter') setSelectedEntryDate(formattedDate);
+          if (calendarTarget === 'filter') {
+            setSelectedEntryDate(formattedDate);
+            if (!editingWorkLogId) setWorkLogDate(formattedDate);
+          }
           if (calendarTarget === 'entry') setEntryDate(formattedDate);
+          if (calendarTarget === 'worklog') setWorkLogDate(formattedDate);
           setCalendarTarget(null);
         }}
       />
