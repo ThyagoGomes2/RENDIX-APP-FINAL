@@ -45,9 +45,13 @@ type WorkLog = {
 };
 
 type ChartPoint = {
+  key: string;
   label: string;
+  detailLabel: string;
   income: number;
   expenses: number;
+  hours: number;
+  kilometers: number;
 };
 
 const ENTRIES_KEY = '@rendix/entries';
@@ -274,8 +278,9 @@ function SectionTitle({ title, action }: { title: string; action?: () => void })
   );
 }
 
-function ActivityChart({ data }: { data: ChartPoint[] }) {
-  const [selectedPoint, setSelectedPoint] = useState<ChartPoint | null>(null);
+function ActivityChart({ data, hint }: { data: ChartPoint[]; hint: string }) {
+  const [selectedPointKey, setSelectedPointKey] = useState<string | null>(null);
+  const selectedPoint = data.find((point) => point.key === selectedPointKey) ?? null;
   const maxValue = Math.max(1, ...data.flatMap((point) => [point.income, point.expenses]));
 
   return (
@@ -293,7 +298,7 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
       {selectedPoint ? (
         <View style={styles.chartDetails}>
           <View style={styles.chartDetailsHeading}>
-            <Text style={styles.chartDetailsTitle}>{selectedPoint.label}</Text>
+            <Text style={styles.chartDetailsTitle}>{selectedPoint.detailLabel}</Text>
             <Text style={styles.chartDetailsProfit}>
               Lucro {currency(selectedPoint.income - selectedPoint.expenses)}
             </Text>
@@ -301,25 +306,29 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
           <View style={styles.chartDetailsValues}>
             <Text style={[styles.chartDetailValue, styles.incomeText]}>Ganhos {currency(selectedPoint.income)}</Text>
             <Text style={[styles.chartDetailValue, styles.expenseText]}>Despesas {currency(selectedPoint.expenses)}</Text>
+            <Text style={styles.chartDetailValue}>Horas {selectedPoint.hours.toLocaleString('pt-BR')} h</Text>
+            <Text style={styles.chartDetailValue}>Quilômetros {selectedPoint.kilometers.toLocaleString('pt-BR')} km</Text>
           </View>
         </View>
       ) : (
-        <Text style={styles.chartTapHint}>Toque em um dia para ver os valores</Text>
+        <Text style={styles.chartTapHint}>{hint}</Text>
       )}
       <View style={styles.chartPlot}>
         {data.map((point) => (
           <Pressable
-            key={point.label}
-            style={styles.chartColumn}
-            onPress={() => setSelectedPoint(point)}
+            key={point.key}
+            style={[styles.chartColumn, selectedPoint?.key === point.key && styles.chartColumnSelected]}
+            onPress={() => setSelectedPointKey(point.key)}
             accessibilityRole="button"
-            accessibilityLabel={`Ver valores de ${point.label}`}
+            accessibilityLabel={`Ver valores de ${point.detailLabel}`}
+            accessibilityState={{ selected: selectedPoint?.key === point.key }}
           >
             <View style={styles.chartBars}>
               <View
                 style={[
                   styles.chartBar,
                   styles.incomeChartBar,
+                  selectedPoint && selectedPoint.key !== point.key && styles.chartBarUnselected,
                   { height: `${Math.max((point.income / maxValue) * 100, point.income > 0 ? 6 : 2)}%` },
                 ]}
               />
@@ -327,11 +336,12 @@ function ActivityChart({ data }: { data: ChartPoint[] }) {
                 style={[
                   styles.chartBar,
                   styles.expenseChartBar,
+                  selectedPoint && selectedPoint.key !== point.key && styles.chartBarUnselected,
                   { height: `${Math.max((point.expenses / maxValue) * 100, point.expenses > 0 ? 6 : 2)}%` },
                 ]}
               />
             </View>
-            <Text style={[styles.chartLabel, selectedPoint?.label === point.label && styles.chartLabelSelected]}>{point.label}</Text>
+            <Text style={[styles.chartLabel, selectedPoint?.key === point.key && styles.chartLabelSelected]}>{point.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -491,15 +501,17 @@ export default function App() {
     all: 'Todos',
   };
   const selectedDate = parseDateInput(selectedEntryDate);
-  const filteredWorkLogs = workLogs
+  const todayWorkLogs = workLogs.filter((log) => isSameLocalDay(new Date(log.date), now));
+  const filteredWorkLogs = (entryFilter === 'today'
+    ? todayWorkLogs
+    : workLogs
     .filter((log) => {
       const date = new Date(log.date);
-      if (entryFilter === 'today') return isSameLocalDay(date, now);
       if (entryFilter === 'week') return date >= weekStart && date < endOfToday;
       if (entryFilter === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
       if (entryFilter === 'date') return selectedDate !== null && isSameLocalDay(date, selectedDate);
       return true;
-    })
+    }))
     .sort((first, second) => new Date(second.date).getTime() - new Date(first.date).getTime());
   const filteredWorkHours = filteredWorkLogs.reduce((sum, log) => sum + log.hours, 0);
   const filteredWorkKilometers = filteredWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
@@ -541,7 +553,6 @@ export default function App() {
   const incomeToday = todayEntries.filter((entry) => entry.type === 'income').reduce((sum, entry) => sum + entry.amount, 0);
   const expensesToday = todayEntries.filter((entry) => entry.type === 'expense').reduce((sum, entry) => sum + entry.amount, 0);
   const totals = { income: incomeToday, expenses: expensesToday, profit: incomeToday - expensesToday };
-  const todayWorkLogs = workLogs.filter((log) => isSameLocalDay(new Date(log.date), now));
   const hoursToday = todayWorkLogs.reduce((sum, log) => sum + log.hours, 0);
   const kilometersToday = todayWorkLogs.reduce((sum, log) => sum + log.kilometers, 0);
   const goalProgress = goal > 0 ? Math.min(totals.profit / goal, 1) : 0;
@@ -876,23 +887,51 @@ export default function App() {
   const currentWeek: ChartPoint[] = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(weekStart);
     date.setDate(date.getDate() + index);
-    const dayEntries = entries.filter((entry) => new Date(entry.createdAt).toDateString() === date.toDateString());
+    const dayEntries = weekEntries.filter((entry) => isSameLocalDay(new Date(entry.createdAt), date));
+    const dayWorkLogs = weekWorkLogs.filter((log) => isSameLocalDay(new Date(log.date), date));
     return {
+      key: String(date.getTime()),
       label: date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+      detailLabel: date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }),
       income: sumEntries(dayEntries, 'income'),
       expenses: sumEntries(dayEntries, 'expense'),
+      hours: dayWorkLogs.reduce((sum, log) => sum + log.hours, 0),
+      kilometers: dayWorkLogs.reduce((sum, log) => sum + log.kilometers, 0),
     };
   });
-  const monthPeriods = Array.from({ length: Math.ceil(now.getDate() / 7) }, (_, index) => {
-    const firstDay = index * 7 + 1;
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const firstMonthWeekStart = getWeekStart(monthStart);
+  const monthWeekStarts: Date[] = [];
+  for (let date = new Date(firstMonthWeekStart); date <= weekStart; date.setDate(date.getDate() + 7)) {
+    monthWeekStarts.push(new Date(date));
+  }
+  const monthPeriods: ChartPoint[] = monthWeekStarts.map((start, index) => {
+    const nextWeekStart = new Date(start);
+    nextWeekStart.setDate(nextWeekStart.getDate() + 7);
+    const periodStart = start < monthStart ? monthStart : start;
+    const periodEnd = new Date(Math.min(nextWeekStart.getTime(), monthEnd.getTime(), endOfToday.getTime()));
+    const periodEndDate = new Date(periodEnd);
+    periodEndDate.setDate(periodEndDate.getDate() - 1);
     const periodEntries = monthEntries.filter((entry) => {
-      const day = new Date(entry.createdAt).getDate();
-      return day >= firstDay && day < firstDay + 7;
+      const date = new Date(entry.createdAt);
+      return date >= periodStart && date < periodEnd;
     });
+    const periodWorkLogs = monthWorkLogs.filter((log) => {
+      const date = new Date(log.date);
+      return date >= periodStart && date < periodEnd;
+    });
+    const dateRange = isSameLocalDay(periodStart, periodEndDate)
+      ? formatDateInput(periodStart)
+      : `${formatDateInput(periodStart)} – ${formatDateInput(periodEndDate)}`;
     return {
+      key: String(periodStart.getTime()),
       label: `S${index + 1}`,
+      detailLabel: `Semana ${index + 1} · ${dateRange}`,
       income: sumEntries(periodEntries, 'income'),
       expenses: sumEntries(periodEntries, 'expense'),
+      hours: periodWorkLogs.reduce((sum, log) => sum + log.hours, 0),
+      kilometers: periodWorkLogs.reduce((sum, log) => sum + log.kilometers, 0),
     };
   });
   const firstName = profileName.trim().split(/\s+/)[0];
@@ -1214,15 +1253,11 @@ export default function App() {
         <Text style={styles.pageTitle}>Relatórios</Text>
         <Text style={styles.pageDescription}>Uma visão clara de como seu trabalho está rendendo.</Text>
       </View>
-      <SectionTitle title="Desempenho de hoje" />
-      <View style={styles.reportCard}>
-        <Text style={styles.reportMainLabel}>Lucro líquido</Text>
-        <Text style={styles.reportMainValue}>{currency(totals.profit)}</Text>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro por hora</Text><Text style={styles.reportValue}>{hoursToday > 0 ? currency(totals.profit / hoursToday) : 'Registre as horas'}</Text></View>
-        <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersToday > 0 ? currency(totals.expenses / kilometersToday) : 'Registre os km'}</Text></View>
-      </View>
       <SectionTitle title="Movimentação · esta semana" />
-      <ActivityChart data={currentWeek} />
+      <ActivityChart
+        data={currentWeek}
+        hint="Toque em um dia para ver ganhos, despesas, horas e quilômetros."
+      />
       <View style={styles.reportCard}>
         <Text style={styles.reportMainLabel}>Lucro líquido</Text>
         <Text style={styles.reportMainValue}>{currency(sumEntries(weekEntries, 'income') - sumEntries(weekEntries, 'expense'))}</Text>
@@ -1242,8 +1277,11 @@ export default function App() {
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Lucro médio por hora</Text><Text style={styles.reportValue}>{hoursMonth > 0 ? currency((sumEntries(monthEntries, 'income') - sumEntries(monthEntries, 'expense')) / hoursMonth) : 'Registre as horas'}</Text></View>
         <View style={styles.reportLine}><Text style={styles.reportLabel}>Despesas por km</Text><Text style={styles.reportValue}>{kilometersMonth > 0 ? currency(sumEntries(monthEntries, 'expense') / kilometersMonth) : 'Registre os km'}</Text></View>
       </View>
-      <Text style={styles.chartSectionCaption}>Ganhos e despesas por semana do mês</Text>
-      <ActivityChart data={monthPeriods} />
+      <Text style={styles.chartSectionCaption}>Ganhos, despesas e jornadas por semana trabalhada no mês</Text>
+      <ActivityChart
+        data={monthPeriods}
+        hint="Toque em uma semana para ver os totais do período."
+      />
       <View style={styles.reportHint}>
         <Icon name="lightbulb-on-outline" size={18} color="#315B41" />
         <Text style={styles.reportHintText}>Seus relatórios ficam mais completos conforme você registra seus dias.</Text>
@@ -1709,14 +1747,16 @@ const styles = StyleSheet.create({
   chartTapHint: { color: '#7C8B83', fontSize: 10, marginTop: 13 },
   chartDetails: { backgroundColor: '#F0F6E5', borderWidth: 1, borderColor: '#DEEBC9', borderRadius: 14, padding: 12, marginTop: 12 },
   chartDetailsHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  chartDetailsTitle: { color: '#243E32', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  chartDetailsTitle: { flex: 1, color: '#243E32', fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
   chartDetailsProfit: { color: '#315B3F', fontSize: 11, fontWeight: '800' },
-  chartDetailsValues: { flexDirection: 'row', flexWrap: 'wrap', gap: 13, marginTop: 7 },
-  chartDetailValue: { fontSize: 9, fontWeight: '700' },
+  chartDetailsValues: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 13, rowGap: 8, marginTop: 9 },
+  chartDetailValue: { color: '#52665A', fontSize: 10, fontWeight: '700' },
   chartPlot: { height: 137, flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', marginTop: 13 },
   chartColumn: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 7 },
+  chartColumnSelected: { backgroundColor: '#F1F6E9', borderRadius: 13 },
   chartBars: { height: 111, width: '76%', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, borderBottomWidth: 1, borderBottomColor: '#DDE6DF' },
   chartBar: { flex: 1, minWidth: 3, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  chartBarUnselected: { opacity: 0.38 },
   incomeChartBar: { backgroundColor: '#16845D' },
   expenseChartBar: { backgroundColor: '#C95142' },
   chartLabel: { color: '#718178', fontSize: 10, fontWeight: '600', textTransform: 'capitalize' },
