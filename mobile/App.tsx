@@ -11,6 +11,7 @@ import {
   Alert,
   Animated,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -25,7 +26,7 @@ import {
 
 type EntryType = 'income' | 'expense';
 type Tab = 'home' | 'entries' | 'reports' | 'settings';
-type EntryFilter = 'today' | 'week' | 'month' | 'all';
+type EntryFilter = 'today' | 'week' | 'month' | 'date' | 'all';
 
 type Entry = {
   id: string;
@@ -93,6 +94,26 @@ const parseLocalizedNumber = (input: string) => {
   return Number(normalized);
 };
 
+const formatDateInput = (date: Date) =>
+  `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`;
+
+const parseDateInput = (input: string, time = new Date()): Date | null => {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(input.trim());
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  const date = new Date(year, month - 1, day, time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
+    ? date
+    : null;
+};
+
+const isSameLocalDay = (first: Date, second: Date) =>
+  first.getFullYear() === second.getFullYear()
+  && first.getMonth() === second.getMonth()
+  && first.getDate() === second.getDate();
+
 const getWeekStart = (date: Date) => {
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
@@ -110,6 +131,108 @@ function Icon({
   color?: string;
 }) {
   return <MaterialCommunityIcons name={name} size={size} color={color} />;
+}
+
+function CalendarPicker({
+  visible,
+  initialDate,
+  onClose,
+  onSelect,
+}: {
+  visible: boolean;
+  initialDate: Date;
+  onClose: () => void;
+  onSelect: (date: Date) => void;
+}) {
+  const [visibleMonth, setVisibleMonth] = useState(
+    () => new Date(initialDate.getFullYear(), initialDate.getMonth(), 1),
+  );
+  const year = visibleMonth.getFullYear();
+  const month = visibleMonth.getMonth();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+  const today = new Date();
+  const calendarDays = Array.from({ length: cellCount }, (_, index) => {
+    const day = index - firstWeekday + 1;
+    return day > 0 && day <= daysInMonth ? day : null;
+  });
+
+  const changeMonth = (offset: number) => {
+    setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.calendarBackdrop}>
+        <Pressable style={styles.calendarDismissArea} onPress={onClose} accessibilityLabel="Fechar calendário" />
+        <View style={styles.calendarSheet}>
+          <View style={styles.calendarHeader}>
+            <Text style={styles.calendarTitle}>Escolher data</Text>
+            <Pressable style={styles.closeButton} onPress={onClose} accessibilityRole="button" accessibilityLabel="Fechar calendário">
+              <Icon name="close" size={20} color="#65786F" />
+            </Pressable>
+          </View>
+          <View style={styles.calendarMonthRow}>
+            <Pressable
+              style={styles.calendarMonthButton}
+              onPress={() => changeMonth(-1)}
+              accessibilityRole="button"
+              accessibilityLabel="Mês anterior"
+            >
+              <Icon name="chevron-left" size={22} color="#315B41" />
+            </Pressable>
+            <Text style={styles.calendarMonthTitle}>
+              {visibleMonth.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}
+            </Text>
+            <Pressable
+              style={styles.calendarMonthButton}
+              onPress={() => changeMonth(1)}
+              accessibilityRole="button"
+              accessibilityLabel="Próximo mês"
+            >
+              <Icon name="chevron-right" size={22} color="#315B41" />
+            </Pressable>
+          </View>
+          <View style={styles.calendarWeekRow}>
+            {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((day) => (
+              <View key={day} style={styles.calendarDayCell}>
+                <Text style={styles.calendarWeekdayText}>{day}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.calendarDayGrid}>
+            {calendarDays.map((day, index) => {
+              if (!day) return <View key={`empty-${index}`} style={styles.calendarDayCell} />;
+              const date = new Date(year, month, day);
+              const selected = isSameLocalDay(date, initialDate);
+              const isToday = isSameLocalDay(date, today);
+              return (
+                <View key={day} style={styles.calendarDayCell}>
+                  <Pressable
+                    style={[
+                      styles.calendarDayButton,
+                      isToday && styles.calendarTodayButton,
+                      selected && styles.calendarSelectedButton,
+                    ]}
+                    onPress={() => onSelect(date)}
+                    accessibilityRole="button"
+                    accessibilityLabel={date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    accessibilityState={{ selected }}
+                  >
+                    <Text style={[styles.calendarDayText, selected && styles.calendarSelectedText]}>{day}</Text>
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+          <Pressable style={styles.calendarTodayAction} onPress={() => onSelect(new Date())}>
+            <Text style={styles.calendarTodayActionText}>Selecionar hoje</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
 }
 
 function StatCard({
@@ -231,9 +354,12 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>('home');
   const [entryFilter, setEntryFilter] = useState<EntryFilter>('today');
+  const [selectedEntryDate, setSelectedEntryDate] = useState(formatDateInput(new Date()));
+  const [calendarTarget, setCalendarTarget] = useState<'filter' | 'entry' | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [entryType, setEntryType] = useState<EntryType>('income');
   const [amount, setAmount] = useState('');
+  const [entryDate, setEntryDate] = useState(formatDateInput(new Date()));
   const [source, setSource] = useState(INCOME_SOURCES[0]);
   const [note, setNote] = useState('');
   const [editingEntryId, setEditingEntryId] = useState<string | null>(null);
@@ -341,19 +467,26 @@ export default function App() {
 
   const now = new Date();
   const todayKey = now.toDateString();
-  const todayEntries = entries.filter((entry) => new Date(entry.createdAt).toDateString() === todayKey);
+  const todayEntries = entries.filter((entry) => isSameLocalDay(new Date(entry.createdAt), now));
   const entryFilterLabels: Record<EntryFilter, string> = {
     today: 'Hoje',
     week: 'Esta semana',
     month: 'Este mês',
+    date: 'Escolher dia',
     all: 'Todos',
+  };
+  const selectedDate = parseDateInput(selectedEntryDate);
+  const openCalendar = (target: 'filter' | 'entry') => {
+    Keyboard.dismiss();
+    setCalendarTarget(target);
   };
   const filteredEntries = entries
     .filter((entry) => {
       const date = new Date(entry.createdAt);
-      if (entryFilter === 'today') return date.toDateString() === todayKey;
+      if (entryFilter === 'today') return isSameLocalDay(date, now);
       if (entryFilter === 'week') return date >= getWeekStart(now) && date <= now;
       if (entryFilter === 'month') return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+      if (entryFilter === 'date') return selectedDate !== null && isSameLocalDay(date, selectedDate);
       return true;
     })
     .sort((first, second) => new Date(second.createdAt).getTime() - new Date(first.createdAt).getTime());
@@ -375,6 +508,9 @@ export default function App() {
   const openEntryModal = (type: EntryType) => {
     setEntryType(type);
     setEditingEntryId(null);
+    setEntryDate(tab === 'entries' && entryFilter === 'date' && selectedDate
+      ? formatDateInput(selectedDate)
+      : formatDateInput(new Date()));
     const sources = type === 'income' ? incomeSources : expenseSources;
     setSource(sources[0] ?? '');
     setAmount('');
@@ -385,6 +521,7 @@ export default function App() {
   const openEntryEditor = (entry: Entry) => {
     setEditingEntryId(entry.id);
     setEntryType(entry.type);
+    setEntryDate(formatDateInput(new Date(entry.createdAt)));
     setSource(entry.source);
     setAmount(String(entry.amount).replace('.', ','));
     setNote(entry.note);
@@ -397,10 +534,16 @@ export default function App() {
       showAlert('Valor inválido', 'Informe um valor maior que zero.');
       return;
     }
+    const existingEntry = editingEntryId ? entries.find((entry) => entry.id === editingEntryId) : undefined;
+    const parsedDate = parseDateInput(entryDate, existingEntry ? new Date(existingEntry.createdAt) : new Date());
+    if (!parsedDate) {
+      showAlert('Data inválida', 'Informe uma data válida no formato DD/MM/AAAA.');
+      return;
+    }
     let updated: Entry[];
     if (editingEntryId) {
       updated = entries.map((entry) => entry.id === editingEntryId
-        ? { ...entry, type: entryType, amount: normalizedAmount, source, note: note.trim() }
+        ? { ...entry, type: entryType, amount: normalizedAmount, source, note: note.trim(), createdAt: parsedDate.toISOString() }
         : entry);
     } else {
       const newEntry: Entry = {
@@ -409,7 +552,7 @@ export default function App() {
         amount: normalizedAmount,
         source,
         note: note.trim(),
-        createdAt: new Date().toISOString(),
+        createdAt: parsedDate.toISOString(),
       };
       updated = [newEntry, ...entries];
     }
@@ -869,7 +1012,7 @@ export default function App() {
         <Text style={styles.pageDescription}>Consulte, edite e acompanhe seu histórico financeiro.</Text>
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterList}>
-        {(['today', 'week', 'month', 'all'] as EntryFilter[]).map((filter) => (
+        {(['today', 'week', 'month', 'date', 'all'] as EntryFilter[]).map((filter) => (
           <Pressable
             key={filter}
             style={[styles.filterChip, entryFilter === filter && styles.filterChipActive]}
@@ -883,10 +1026,25 @@ export default function App() {
           </Pressable>
         ))}
       </ScrollView>
+      {entryFilter === 'date' ? (
+        <View style={styles.dateFilterRow}>
+          <Text style={styles.inputLabel}>DIA</Text>
+          <Pressable
+            style={styles.datePickerButton}
+            onPress={() => openCalendar('filter')}
+            accessibilityRole="button"
+            accessibilityLabel={`Filtrar lançamentos por ${selectedEntryDate}`}
+          >
+            <Icon name="calendar-month-outline" size={18} color="#315B41" />
+            <Text style={styles.datePickerText}>{selectedEntryDate}</Text>
+            <Icon name="chevron-down" size={18} color="#718178" />
+          </Pressable>
+        </View>
+      ) : null}
       <View style={styles.listSummary}>
-        <View><Text style={styles.summaryLabel}>Ganhos · {entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.incomeText]}>{currency(filteredIncome)}</Text></View>
+        <View><Text style={styles.summaryLabel}>Ganhos · {entryFilter === 'date' ? selectedEntryDate : entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.incomeText]}>{currency(filteredIncome)}</Text></View>
         <View style={styles.summaryDivider} />
-        <View><Text style={styles.summaryLabel}>Despesas · {entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.expenseText]}>{currency(filteredExpenses)}</Text></View>
+        <View><Text style={styles.summaryLabel}>Despesas · {entryFilter === 'date' ? selectedEntryDate : entryFilterLabels[entryFilter].toLowerCase()}</Text><Text style={[styles.summaryAmount, styles.expenseText]}>{currency(filteredExpenses)}</Text></View>
       </View>
       <View style={styles.journeyCard}>
         <View style={styles.journeyHeading}>
@@ -964,7 +1122,7 @@ export default function App() {
       ) : (
         <View style={styles.emptyCard}>
           <View style={styles.emptyIcon}><Icon name="notebook-outline" size={22} color="#315B41" /></View>
-          <Text style={styles.emptyTitle}>Nenhum lançamento {entryFilter === 'today' ? 'hoje' : entryFilter === 'all' ? 'ainda' : 'neste período'}</Text>
+          <Text style={styles.emptyTitle}>Nenhum lançamento {entryFilter === 'today' ? 'hoje' : entryFilter === 'date' ? 'nesse dia' : entryFilter === 'all' ? 'ainda' : 'neste período'}</Text>
           <Text style={styles.emptyCopy}>Experimente outro período ou registre uma movimentação para acompanhar seu resultado.</Text>
         </View>
       )}
@@ -1249,6 +1407,17 @@ export default function App() {
                 <Text style={[styles.typeOptionText, entryType === 'expense' && styles.typeTextActiveExpense]}>Despesa</Text>
               </Pressable>
             </View>
+            <Text style={styles.inputLabel}>DATA · DD/MM/AAAA</Text>
+            <Pressable
+              style={styles.datePickerButton}
+              onPress={() => openCalendar('entry')}
+              accessibilityRole="button"
+              accessibilityLabel={`Data do lançamento: ${entryDate}`}
+            >
+              <Icon name="calendar-month-outline" size={18} color="#315B41" />
+              <Text style={styles.datePickerText}>{entryDate}</Text>
+              <Icon name="chevron-down" size={18} color="#718178" />
+            </Pressable>
             <Text style={styles.inputLabel}>VALOR</Text>
             <View style={styles.amountInputWrap}>
               <Text style={styles.amountPrefix}>R$</Text>
@@ -1287,6 +1456,18 @@ export default function App() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+      <CalendarPicker
+        key={calendarTarget ?? 'closed'}
+        visible={calendarTarget !== null}
+        initialDate={calendarTarget === 'filter' ? selectedDate ?? new Date() : parseDateInput(entryDate) ?? new Date()}
+        onClose={() => setCalendarTarget(null)}
+        onSelect={(date) => {
+          const formattedDate = formatDateInput(date);
+          if (calendarTarget === 'filter') setSelectedEntryDate(formattedDate);
+          if (calendarTarget === 'entry') setEntryDate(formattedDate);
+          setCalendarTarget(null);
+        }}
+      />
     </View>
   );
 }
@@ -1397,6 +1578,28 @@ const styles = StyleSheet.create({
   filterChipActive: { backgroundColor: '#EAF2DE', borderColor: '#BCD48E' },
   filterChipText: { color: '#718178', fontSize: 11, fontWeight: '700' },
   filterChipTextActive: { color: '#355B32', fontWeight: '800' },
+  dateFilterRow: { marginBottom: 13 },
+  datePickerButton: { minHeight: 48, borderRadius: 14, backgroundColor: '#F8FAF7', borderWidth: 1, borderColor: '#DDE6DF', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  datePickerText: { flex: 1, color: '#193B30', fontSize: 14, fontWeight: '600' },
+  calendarBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  calendarDismissArea: { ...StyleSheet.absoluteFill },
+  calendarSheet: { width: '100%', maxWidth: 390, padding: 20, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E9E2', shadowColor: '#173B30', shadowOpacity: 0.18, shadowRadius: 20, shadowOffset: { width: 0, height: 10 }, elevation: 8 },
+  calendarHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  calendarTitle: { color: '#173B30', fontSize: 18, fontWeight: '800' },
+  calendarMonthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  calendarMonthButton: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#F1F5F1' },
+  calendarMonthTitle: { color: '#193B30', fontSize: 15, fontWeight: '700', textTransform: 'capitalize' },
+  calendarWeekRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#E8EEE8', paddingBottom: 5 },
+  calendarDayGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 5 },
+  calendarDayCell: { width: '14.2857%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  calendarWeekdayText: { color: '#78877E', fontSize: 10, fontWeight: '700' },
+  calendarDayButton: { width: '82%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
+  calendarTodayButton: { borderWidth: 1, borderColor: '#BCD48E' },
+  calendarSelectedButton: { backgroundColor: YELLOW, borderColor: YELLOW },
+  calendarDayText: { color: '#40574B', fontSize: 13, fontWeight: '600' },
+  calendarSelectedText: { color: '#173B30', fontWeight: '800' },
+  calendarTodayAction: { height: 44, alignItems: 'center', justifyContent: 'center', marginTop: 8, borderRadius: 13, backgroundColor: '#EAF2DE' },
+  calendarTodayActionText: { color: '#315B41', fontSize: 12, fontWeight: '800' },
   listSummary: { width: '100%', maxWidth: 900, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', paddingVertical: 19, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E9E2', marginBottom: 16, shadowColor: '#173B30', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
   summaryLabel: { color: '#718178', fontSize: 10 },
   summaryAmount: { fontSize: 15, fontWeight: '800', marginTop: 6 },
