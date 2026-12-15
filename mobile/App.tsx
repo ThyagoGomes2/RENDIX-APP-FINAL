@@ -344,6 +344,7 @@ export default function App() {
   const isTablet = width >= 768;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [workLogs, setWorkLogs] = useState<WorkLog[]>([]);
+  const [dayMarker, setDayMarker] = useState(() => new Date());
   const [profileName, setProfileName] = useState('');
   const [vehicle, setVehicle] = useState('');
   const [vehicleYear, setVehicleYear] = useState('');
@@ -382,6 +383,16 @@ export default function App() {
       useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [screenTransition, tab]);
+
+  useEffect(() => {
+    const current = new Date();
+    const nextMidnight = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+    const timer = setTimeout(
+      () => setDayMarker(new Date()),
+      nextMidnight.getTime() - current.getTime() + 100,
+    );
+    return () => clearTimeout(timer);
+  }, [dayMarker]);
 
   useEffect(() => {
     const loadData = async () => {
